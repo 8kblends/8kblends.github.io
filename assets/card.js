@@ -194,7 +194,7 @@
       return c;
     });
   }
-  if (document.querySelector("[data-paid], [data-refer]")) loadConfig(false).catch(function () { setPaid(false); setRefer(0); });
+  if (document.querySelector("[data-paid], [data-refer], [data-ref-banner]")) loadConfig(false).catch(function () { setPaid(false); setRefer(0); });
 
   window.card = {
     openSheet: openSheet, afterReturn: afterReturn, toast: toast,

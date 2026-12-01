@@ -1,48 +1,84 @@
-// Booking: pick services, a day and an open time (straight from Ty's
-// calendar), say who you are and where to come, check the overview, send.
-// The Sheet script holds the time, prices it and alerts Ty, who confirms in
-// Instagram DMs (or by text for people without Instagram). Prices only show
-// on the overview, and only while the Settings tab's "Paid mode" is on.
+// Booking in 4 steps: 1 Name, 2 Haircut, 3 Address, 4 Book (a Tue–Fri day and
+// an open time straight from Ty's calendar, then Book this cut).
+// The Sheet script holds the time and alerts Ty (the same type=booking write
+// as before). No prices on this page. A day with no open times offers a
+// window instead, and Request this time only opens Ty's Instagram DMs.
+// Views (body data-at): name, service, where (steps 1–3); loading, open, empty,
+// request, error (step 4, depending on the times); booked, sent (done).
 (function () {
   "use strict";
 
   var card = window.card;
   var rules = window.BookingRules;
   var form = document.querySelector("[data-book-form]");
-  var steps = {};
-  form.querySelectorAll("[data-step]").forEach(function (s) { steps[s.getAttribute("data-step")] = s; });
-  var FLOW = ["service", "you", "where", "review"];
-  var back = document.querySelector("[data-back]");
-  var backLabel = document.querySelector("[data-back-label]");
+  var stepped = document.querySelectorAll("[data-step]");
   var note = form.querySelector("[data-service-note]");
   var dayGrid = form.querySelector("[data-day-grid]");
-  var times = form.querySelector("[data-times]");
   var timeRow = form.querySelector("[data-time-row]");
-  var loading = form.querySelector("[data-loading]");
-  var nextFromService = steps.service.querySelector("[data-next]");
-  var state = { ids: [], day: null, time: null, cfg: null, phone: false, first: null, credit: 0, firstFor: "", firstAsk: null };
+  var bookBtn = form.querySelector("[data-book]");
+  var requestBtn = form.querySelector("[data-request-send]");
+  var errorEl = form.querySelector("[data-error]");
+  var nextBtn = form.querySelector("[data-next]");
+  var backLink = form.querySelector("[data-back]");
+  var STEPS = ["name", "service", "where", "book"];
+  var STEP_NAMES = ["Name", "Haircut", "Address", "Book"];
+  var WORK = [2, 3, 4, 5];               // Tue–Fri
+  var FIRST_HOUR = 15, LAST_HOUR = 19;   // 3–7 PM, Pacific: a cut starts by 6:30 PM
+  var state = { ids: [], day: null, time: null, cfg: null, phone: false, view: "name", step: 0, times: "loading", done: "", weeks: [], week: 0 };
+
+  // ---------- views ----------
+  // show(view) records where the times are (or that we're done); paint() shows
+  // the current step, or step 4's times view once the client gets there.
+  function show(view) {
+    if (view === "booked" || view === "sent") state.done = view;
+    else state.times = view;
+    paint();
+  }
+  function paint() {
+    var view = state.done || (state.step < 3 ? STEPS[state.step] : state.times);
+    state.view = view;
+    document.body.setAttribute("data-at", view);
+    stepped.forEach(function (el) {
+      el.hidden = el.getAttribute("data-step").split(" ").indexOf(view) < 0;
+    });
+    var bar = document.querySelector("[data-progress]");
+    bar.querySelector("[data-progress-name]").textContent = STEP_NAMES[state.step];
+    bar.querySelector("[data-progress-count]").textContent = "Step " + (state.step + 1) + " of 4";
+    bar.querySelectorAll("li").forEach(function (li, i) { li.className = i <= state.step ? "on" : ""; });
+    ready();
+  }
 
   // ---------- steps ----------
-  function go(name, push) {
-    Object.keys(steps).forEach(function (k) { steps[k].hidden = k !== name; });
-    document.body.setAttribute("data-at", name);
-    var i = FLOW.indexOf(name);
-    backLabel.textContent = i > 0 ? "Back" : "Card";
-    back.setAttribute("href", i > 0 ? "#" : "/");
-    if (push && history.pushState) history.pushState({ step: name }, "", "#" + name);
+  function stepDone(i) {
+    var y = you();
+    if (i === 0) return !!(y.first && (state.phone ? y.phone : y.handle));
+    if (i === 1) return state.ids.length > 0;
+    if (i === 2) return !!(y.address && y.city);
+    return true;
+  }
+  function go(step) {
+    state.step = step;
+    errorEl.textContent = "";
+    paint();
     window.scrollTo(0, 0);
   }
-  back.addEventListener("click", function (event) {
-    if (FLOW.indexOf(document.body.getAttribute("data-at")) > 0) {
-      event.preventDefault();
-      history.back();
-    }
+  function next() {
+    if (state.step < 3 && stepDone(state.step)) go(state.step + 1);
+  }
+  nextBtn.addEventListener("click", next);
+  // Enter in a field on steps 1–3 means Next (Book this cut is the form's submit, and it's hidden there).
+  form.addEventListener("keydown", function (event) {
+    if (event.key !== "Enter" || state.step > 2 || event.target.tagName !== "INPUT") return;
+    event.preventDefault();
+    next();
   });
-  window.addEventListener("popstate", function (event) {
-    go(event.state && event.state.step ? event.state.step : "service");
+  backLink.addEventListener("click", function (event) {
+    if (state.step === 0) return;  // step 1: Back goes to the card
+    event.preventDefault();
+    go(state.step - 1);
   });
 
-  // ---------- step 1: services ----------
+  // ---------- services ----------
   var chips = form.querySelectorAll('input[name="service"]');
   function showServices() {
     var blocked = rules.blocked(state.ids);
@@ -52,7 +88,7 @@
       var why = input.parentNode.querySelector("[data-why]");
       if (why) why.textContent = blocked[input.value] || "";
     });
-    nextFromService.disabled = !(state.ids.length && state.time);
+    ready();
   }
   chips.forEach(function (input) {
     input.addEventListener("change", function () {
@@ -63,89 +99,113 @@
     });
   });
 
-  // ---------- step 1: day and time ----------
-  function showDays() {
+  // ---------- days: Tue–Fri only, a week at a time ----------
+  var hourFmt = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", hourCycle: "h23" });
+  function weekday(key) { return new Date(key + "T12:00:00Z").getUTCDay(); }
+  function inHours(z) {
+    var h = Number(hourFmt.format(new Date(z.t)));
+    return h >= FIRST_HOUR && h < LAST_HOUR;
+  }
+  function workDays(days) {
+    return (days || []).filter(function (d) { return WORK.indexOf(weekday(d.key)) >= 0; }).map(function (d) {
+      return { key: d.key, dow: d.dow, date: d.date, label: d.label, status: d.status, slots: (d.slots || []).filter(inHours) };
+    });
+  }
+  // Group into weeks: [{Tue..Fri}], keyed by that week's Tuesday.
+  function toWeeks(days) {
+    var weeks = [], byTue = {};
+    days.forEach(function (d) {
+      var ms = Date.parse(d.key + "T12:00:00Z") - (weekday(d.key) - 2) * 86400000;
+      var tue = new Date(ms).toISOString().slice(0, 10);
+      if (!byTue[tue]) { byTue[tue] = { tue: ms, cells: [null, null, null, null] }; weeks.push(byTue[tue]); }
+      byTue[tue].cells[weekday(d.key) - 2] = d;
+    });
+    return weeks;
+  }
+  function showWeek() {
+    var w = state.weeks[state.week];
     dayGrid.innerHTML = "";
-    var firstOpen = null;
-    state.cfg.days.forEach(function (d) {
+    w.cells.forEach(function (d, i) {
+      if (!d) {
+        var gap = document.createElement("span");
+        gap.className = "v2-day v2-day-gap";
+        var at = new Date(w.tue + i * 86400000);
+        gap.innerHTML = "<span>" + ["TUE", "WED", "THU", "FRI"][i] + "</span><b>" + at.getUTCDate() + "</b>";
+        gap.setAttribute("aria-hidden", "true");
+        dayGrid.appendChild(gap);
+        return;
+      }
       var b = document.createElement("button");
       b.type = "button";
-      b.className = "day" + (d.status === "open" ? "" : " day-" + d.status);
-      b.disabled = d.status !== "open";
-      b.setAttribute("aria-pressed", "false");
-      b.setAttribute("aria-label", d.label + (d.status === "full" ? ", full" : d.status === "off" ? ", closed" : ""));
-      b.innerHTML = "<span>" + d.dow + "</span><b>" + d.date + "</b>" + (d.status === "full" ? "<small>full</small>" : "");
+      b.className = "v2-day" + (d.slots.length ? "" : " v2-day-none");
+      b.setAttribute("data-key", d.key);
+      b.setAttribute("aria-pressed", String(d.key === state.day));
+      b.setAttribute("aria-label", d.label + (d.slots.length ? "" : ", nothing open"));
+      b.innerHTML = "<span>" + esc(d.dow) + "</span><b>" + esc(d.date) + "</b>";
       b.addEventListener("click", function () { pickDay(d); });
       dayGrid.appendChild(b);
-      if (d.status === "open" && !firstOpen) firstOpen = d;
     });
-    loading.hidden = !!firstOpen;
-    if (!firstOpen) {
-      loading.textContent = state.cfg.paused ? "Booking is paused for now. DM me and I'll find you a time."
-                                             : "No open times in the next " + state.cfg.days.length + " days. DM me and I'll find you one.";
-    }
-    var keep = firstOpen && state.cfg.days.filter(function (d) { return d.key === state.day && d.status === "open"; })[0];
-    if (keep || firstOpen) pickDay(keep || firstOpen);
+    form.querySelector('[data-week="-1"]').disabled = state.week <= 0;
+    form.querySelector('[data-week="1"]').disabled = state.week >= state.weeks.length - 1;
   }
+  form.querySelectorAll("[data-week]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      state.week = Math.max(0, Math.min(state.weeks.length - 1, state.week + Number(b.getAttribute("data-week"))));
+      showWeek();
+    });
+  });
+
   function pickDay(d) {
     state.day = d.key;
+    state.dayLabel = d.label;
     state.time = null;
-    dayGrid.querySelectorAll(".day").forEach(function (b, i) {
-      b.setAttribute("aria-pressed", String(state.cfg.days[i].key === d.key));
+    dayGrid.querySelectorAll("button.v2-day").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-key") === d.key));
     });
-    form.querySelector("[data-times-label]").textContent = "Open times · " + d.label + " (PT)";
     timeRow.innerHTML = "";
     d.slots.forEach(function (z) {
       var b = document.createElement("button");
       b.type = "button";
-      b.className = "time";
+      b.className = "v2-time";
       b.textContent = z.label;
       b.setAttribute("aria-pressed", "false");
       b.addEventListener("click", function () {
         state.time = z.t;
         state.timeLabel = z.label;
-        state.dayLabel = d.label;
-        timeRow.querySelectorAll(".time").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
-        showServices();
+        timeRow.querySelectorAll(".v2-time").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+        ready();
       });
       timeRow.appendChild(b);
     });
-    times.hidden = false;
-    timeRow.scrollLeft = 0;
-    showArrows();
-    showServices();
+    form.querySelector("[data-times-label]").textContent = "Open · " + d.label;
+    show(d.slots.length ? "open" : "empty");
   }
-  function showArrows() {
-    var more = timeRow.scrollWidth > timeRow.clientWidth + 2;
-    times.querySelectorAll("[data-scroll]").forEach(function (a) {
-      var left = a.getAttribute("data-scroll") === "-1";
-      a.hidden = !more || (left ? timeRow.scrollLeft < 4 : timeRow.scrollLeft + timeRow.clientWidth >= timeRow.scrollWidth - 4);
-    });
-  }
-  timeRow.addEventListener("scroll", showArrows);
-  times.querySelectorAll("[data-scroll]").forEach(function (a) {
-    a.addEventListener("click", function () {
-      timeRow.scrollBy({ left: Number(a.getAttribute("data-scroll")) * timeRow.clientWidth * 0.7, behavior: "smooth" });
-    });
-  });
 
   function loadTimes() {
+    show("loading");
     return card.loadConfig(true).then(function (cfg) {
       state.cfg = cfg;
       setupCities(cfg.cities || []);
-      showDays();
+      // Ty paused bookings: every day is empty, so say why.
+      var why = form.querySelector('[data-step="empty"]');
+      if (why) why.textContent = cfg.paused ? "Booking is paused for now. " : "Nothing open this day. ";
+      var days = workDays(cfg.days);
+      if (!days.length) return show("error");
+      state.weeks = toWeeks(days);
+      var keep = days.filter(function (d) { return d.key === state.day; })[0];
+      var first = keep || days.filter(function (d) { return d.slots.length; })[0] || days[0];
+      state.week = state.weeks.findIndex(function (w) { return w.cells.indexOf(first) >= 0; });
+      state.day = first.key;
+      showWeek();
+      pickDay(first);
     }, function () {
-      go("down");
+      show("error");
     });
   }
+  form.querySelector("[data-retry]").addEventListener("click", loadTimes);
+  form.querySelector("[data-request]").addEventListener("click", function () { show("request"); });
 
-  nextFromService.addEventListener("click", function () {
-    form.querySelector("[data-summary]").textContent =
-      state.dayLabel + " · " + state.timeLabel + " · " + names(state.ids);
-    go("you", true);
-  });
-
-  // ---------- step 2: you ----------
+  // ---------- you ----------
   var swap = form.querySelector("[data-swap]");
   function usePhone(on) {
     state.phone = on;
@@ -156,28 +216,8 @@
   swap.addEventListener("click", function () {
     usePhone(!state.phone);
     (state.phone ? form.elements.phone : form.elements.handle).focus();
+    ready();
   });
-  steps.you.querySelector("[data-next]").addEventListener("click", function () {
-    var first = card.cleanName(form.elements.first.value);
-    var handle = rules.cleanHandle(form.elements.handle.value);
-    var phone = rules.cleanPhone(form.elements.phone.value);
-    var problem = !first ? "Add your first name." :
-      state.phone ? (phone ? "" : "Add a 10-digit phone number.") : (handle ? "" : "That @handle doesn't look right.");
-    error("you", problem);
-    if (problem) return;
-    var key = state.phone ? phone : handle;
-    if (key !== state.firstFor) {
-      state.firstFor = key;
-      state.first = null;
-      state.credit = 0;
-      state.firstAsk = card.ask(state.phone ? { a: "first", phone: phone } : { a: "first", handle: handle })
-        .then(function (r) { state.first = !!(r && r.ok && r.first); state.credit = (r && r.ok && Number(r.credit)) || 0; },
-              function () { state.first = false; });
-    }
-    go("where", true);
-  });
-
-  // ---------- step 3: where ----------
   var citySelect = form.querySelector("[data-city-select]");
   var cityText = form.querySelector("[data-city-text]");
   function setupCities(cities) {
@@ -185,77 +225,58 @@
     citySelect.innerHTML = '<option value="">Pick your city</option>' + cities.map(function (c) {
       return "<option>" + c.replace(/[<&"]/g, "") + "</option>";
     }).join("");
+    var want = cityText.value.trim();
+    if (want && cities.indexOf(want) >= 0) citySelect.value = want;
     citySelect.hidden = false;
     cityText.hidden = true;
-    form.querySelector("[data-area-note]").hidden = false;
+    ready();
   }
-  function city() {
-    return (citySelect.hidden ? cityText.value : citySelect.value).trim();
+  function city() { return (citySelect.hidden ? cityText.value : citySelect.value).trim(); }
+  function setupSpot() {
+    var s = form.querySelector('input[name="setup"]:checked');
+    return s ? s.value : "";
   }
-  steps.where.querySelector("[data-next]").addEventListener("click", function () {
-    var problem = !form.elements.address.value.trim() ? "Add the street address." : !city() ? "Add your city." : "";
-    error("where", problem);
-    if (problem) return;
-    var wait = state.firstAsk ? Promise.race([state.firstAsk, new Promise(function (r) { setTimeout(r, 4000); })]) : Promise.resolve();
-    wait.then(function () {
-      showOverview();
-      go("review", true);
-    });
-  });
-
-  // ---------- step 4: the overview, read like a receipt ----------
-  function money(n) { return "$" + n; }
-  function showOverview() {
-    var cfg = state.cfg;
-    var q = rules.quote(state.ids, cfg.services, { travel: cfg.travel, firstOff: cfg.firstOff, first: !!state.first, paid: cfg.paid,
-                                                    credit: state.credit });
-    var setup = form.querySelector('input[name="setup"]:checked');
-    var spot = setup && !rules.unsure(setup.value) ? " · " + setup.value : "";
-    var name = card.cleanName(form.elements.first.value);
-    form.querySelector("[data-review-title]").textContent = name ? "Almost done, " + name : "Almost done";
-    form.querySelector("[data-when]").innerHTML =
-      "<b>" + esc(state.dayLabel + " · " + state.timeLabel) + "</b><span>" +
-      esc([form.elements.address.value.trim(), city()].join(", ") + spot) + "</span>";
-    var lines = q.items.map(function (it) {
-      return line(it.name, it.includes, cfg.paid ? money(it.price) : "");
-    });
-    // Paid: the drive fee (Settings → Travel) is its own line. Not paid: just say Ty comes to them.
-    if (cfg.services.length && cfg.travel) lines.push(cfg.paid ? line("Drive to you", "", money(cfg.travel)) : line("I come to you", "", ""));
-    if (cfg.paid && q.special) {
-      // A friend's link: the same first-visit special, credited to whoever sent them.
-      var ref = card.cleanName(form.elements.ref.value);
-      var label = ref && q.special.kind === "off" && cfg.referral > 0 ? "Sent by " + ref : "First visit special";
-      lines.push('<li class="receipt-special"><span class="receipt-top"><b>' + esc(label) + '</b><i aria-hidden="true"></i>' +
-        "<em>−" + money(-q.special.amount) + "</em></span>" +
-        (q.special.kind === "lineup" ? "<small>Your lineup's on me</small>" : "") + "</li>");
-    }
-    if (cfg.paid && q.credit) {
-      lines.push('<li class="receipt-special"><span class="receipt-top"><b>Thanks for sending a friend</b><i aria-hidden="true"></i>' +
-        "<em>−" + money(-q.credit.amount) + "</em></span></li>");
-    }
-    form.querySelector("[data-items]").innerHTML = lines.join("");
-    form.querySelector("[data-total-line]").hidden = !cfg.paid;
-    form.querySelector("[data-total]").textContent = money(q.total);
-    form.querySelector("[data-send-dm]").hidden = state.phone;
-    state.quote = q;
-  }
-  function line(name, includes, price) {
-    return '<li><span class="receipt-top"><span class="tick" aria-hidden="true">✓</span><b>' + esc(name) + "</b>" +
-           (price ? '<i aria-hidden="true"></i><em>' + price + "</em>" : "") + "</span>" +
-           (includes ? "<small>" + esc(includes) + "</small>" : "") + "</li>";
-  }
-
-  function fields(via) {
-    var setup = form.querySelector('input[name="setup"]:checked');
+  function you() {
     return {
-      start: String(state.time),
-      services: state.ids.join(","),
       first: card.cleanName(form.elements.first.value),
       handle: state.phone ? "" : rules.cleanHandle(form.elements.handle.value),
       phone: state.phone ? rules.cleanPhone(form.elements.phone.value) : "",
-      address: form.elements.address.value.trim().slice(0, 120),
-      city: city().slice(0, 40),
-      setup: setup ? setup.value : "",
+      address: form.elements.address.value.trim(),
+      city: city()
+    };
+  }
+  function youDone(y) { return !!(y.first && (state.phone ? y.phone : y.handle) && y.address && y.city); }
+  function whereLine(y) {
+    var spot = setupSpot();
+    return [y.address, y.city].filter(Boolean).join(", ") + (spot && !rules.unsure(spot) ? " · " + spot : "");
+  }
+  form.addEventListener("input", ready);
+  form.addEventListener("change", ready);
+
+  // ---------- the buttons ----------
+  function windowPick() {
+    var w = form.querySelector('input[name="window"]:checked');
+    return w ? w.value : "";
+  }
+  function ready() {
+    if (!bookBtn) return;
+    var y = you();
+    nextBtn.disabled = state.step > 2 || !stepDone(state.step);
+    bookBtn.disabled = state.view !== "open" || !(state.ids.length && state.time && youDone(y));
+    requestBtn.disabled = ["empty", "request"].indexOf(state.view) < 0 || !(state.ids.length && windowPick());
+  }
+
+  function fields(via) {
+    var y = you();
+    return {
+      start: String(state.time),
+      services: state.ids.join(","),
+      first: y.first,
+      handle: y.handle,
+      phone: y.phone,
+      address: y.address.slice(0, 120),
+      city: y.city.slice(0, 40),
+      setup: setupSpot(),
       notes: form.elements.notes.value.trim().slice(0, 200),
       ref: card.cleanName(form.elements.ref.value),
       via: via,
@@ -264,61 +285,63 @@
   }
 
   var sending = false;
-  function submit(via) {
-    if (sending) return;
-    sending = true;
-    var f = fields(via);
-    var button = form.querySelector("[data-send]");
-    button.textContent = "Sending…";
-    error("review", "");
-    card.send("booking", f).then(function (r) {
-      sending = false;
-      button.textContent = "Send request";
-      if (r && r.ok) return done(f, via);
-      if (r && r.reason === "taken") {
-        go("service");
-        note.textContent = "That time just got taken. Pick another one.";
-        state.time = null;
-        loadTimes();
-        return;
-      }
-      if (r && r.reason === "paused") return go("down");
-      if (r && r.reason === "area") {
-        return error("review", "That one's outside my usual area. DM me and we'll figure it out." +
-                               (state.cfg.paid ? " Farther drives may add a small travel fee." : ""));
-      }
-      error("review", "That didn't go through. Check the details and try again.");
-    }, function () {
-      sending = false;
-      button.textContent = "Send request";
-      error("review", "No connection. Try again in a moment.");
-    });
-  }
   form.addEventListener("submit", function (event) {
     event.preventDefault();
-    if (form.elements.website.value) return;  // hidden field only bots fill in
-    submit("form");
+    if (state.step < 3) return next();
+    if (form.elements.website.value || sending || bookBtn.disabled) return;  // hidden field only bots fill in
+    sending = true;
+    var f = fields("form");
+    bookBtn.textContent = "Sending…";
+    bookBtn.disabled = true;
+    errorEl.textContent = "";
+    var finish = function () { sending = false; bookBtn.textContent = "Book this cut"; ready(); };
+    card.send("booking", f).then(function (r) {
+      finish();
+      if (r && r.ok) return booked(f);
+      if (r && r.reason === "taken") {
+        state.time = null;
+        loadTimes().then(function () { errorEl.textContent = "That time just got taken. Pick another one."; });
+        return;
+      }
+      if (r && r.reason === "paused") return loadTimes();
+      if (r && r.reason === "area") return (errorEl.textContent = "That one's outside my usual area. DM me and we'll figure it out.");
+      errorEl.textContent = "That didn't go through. Check the details and try again.";
+    }, function () {
+      finish();
+      errorEl.textContent = "No connection. Try again in a moment.";
+    });
   });
-  form.querySelector("[data-send-dm]").addEventListener("click", function () { submit("dm"); });
 
-  // ---------- step 5: sent ----------
-  function done(f, via) {
+  // Request this time: nothing is saved. The note is copied and Ty's DMs open.
+  requestBtn.addEventListener("click", function () {
+    if (requestBtn.disabled) return;
+    var y = you();
+    var win = windowPick();
+    var what = names(state.ids);
+    var where = whereLine(y);
+    var message = "Hey " + card.config.nickname + "!" + (y.first ? " It's " + y.first + "." : "") +
+      " Can you fit me in " + state.dayLabel + ", " + win + "? " + what + (where ? " at " + where : "") + " 💈";
+    card.copyText(message);
+    form.querySelector("[data-sent-what]").textContent = what;
+    form.querySelector("[data-sent-when]").textContent = state.dayLabel + " · " + win;
+    form.querySelector("[data-sent-where]").textContent = where;
+    if (y.first || y.address) remember(fields("dm"));
+    card.count("book-request");
+    show("sent");
+    window.scrollTo(0, 0);
+    setTimeout(function () { location.href = card.config.dm; }, 900);
+  });
+
+  // ---------- You're booked ----------
+  function booked(f) {
     remember(f);
-    card.count(via === "dm" ? "book-sent-dm" : "book-sent");
-    var when = state.dayLabel + " at " + state.timeLabel;
-    form.querySelector("[data-sent-text]").textContent = when + " is held for you. " +
-      (state.phone ? "I'll text to confirm" : "I'll confirm in your DMs") + ", usually within a couple of hours.";
-    form.querySelector("[data-follow-sub]").textContent = state.phone ? "See my work" : "so my message reaches your inbox";
+    card.count("book-sent");
+    form.querySelector("[data-appt-what]").textContent = names(state.ids);
+    form.querySelector("[data-appt-when]").textContent = state.dayLabel + " · " + state.timeLabel;
+    form.querySelector("[data-appt-where]").textContent = whereLine(you());
     form.querySelector("[data-ics]").href = ics(f);
-    go("sent");
-    if (history.replaceState) history.replaceState(null, "", location.pathname);
-    if (via === "dm") {
-      var message = "Hey " + card.config.nickname + "! It's " + f.first + ". I just booked " + when + " for " +
-                    names(state.ids).toLowerCase() + " 💈";
-      card.copyText(message);
-      card.toast("Message copied. Paste it in my DMs");
-      setTimeout(function () { location.href = card.config.dm; }, 900);
-    }
+    show("booked");
+    window.scrollTo(0, 0);
   }
 
   function ics(f) {
@@ -336,12 +359,9 @@
 
   // ---------- helpers ----------
   function names(ids) {
-    return state.cfg.services.filter(function (s) { return rules.normalize(ids).indexOf(s.id) >= 0; })
+    var services = (state.cfg && state.cfg.services) || [];
+    return services.filter(function (s) { return rules.normalize(ids).indexOf(s.id) >= 0; })
       .map(function (s) { return s.name; }).join(" + ");
-  }
-  function error(step, text) {
-    var el = form.querySelector('[data-error="' + step + '"]');
-    if (el) el.textContent = text;
   }
   function esc(text) {
     return String(text).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; });
@@ -351,7 +371,7 @@
       localStorage.setItem("booker", JSON.stringify({ first: f.first, handle: f.handle, phone: f.phone,
         address: f.address, city: f.city, setup: f.setup, viaPhone: state.phone }));
       if (f.handle) localStorage.setItem("bookedHandle", f.handle);
-      localStorage.setItem("myName", f.first);
+      if (f.first) localStorage.setItem("myName", f.first);
     } catch (e) { /* private mode */ }
   }
   function restore() {
@@ -364,18 +384,12 @@
     form.elements.phone.value = b.phone ? rules.showPhone(b.phone) : "";
     form.elements.address.value = b.address || "";
     cityText.value = b.city || "";
-    citySelect.setAttribute("data-want", b.city || "");
     var setup = form.querySelector('input[name="setup"][value="' + (b.setup || "") + '"]');
     if (setup) setup.checked = true;
     usePhone(!!b.viaPhone);
   }
-  // A remembered city is picked once the city list arrives.
-  new MutationObserver(function () {
-    var want = citySelect.getAttribute("data-want");
-    if (want) citySelect.value = want;
-  }).observe(citySelect, { childList: true });
 
   restore();
-  go("service");
+  showServices();
   loadTimes();
 })();
