@@ -37,8 +37,9 @@ var BookingRules = (function () {
     return {};
   }
 
-  // services: [{id, name, price, includes}]; opts: {travel, firstOff, first, paid, credit}
-  // credit: $ off for having sent a friend; only in paid mode, and never on top of the first-visit special.
+  // services: [{id, name, price, includes}]; opts: {travel, firstOff, first, paid, credit, half}
+  // credit: $ off for a friend (sent one, or was sent); half: % off for a 2nd friend sent (Corey, Dec 5).
+  // One reward per cut: only in paid mode, never on top of the first-visit special (0 turns that off).
   function quote(ids, services, opts) {
     var byId = {};
     services.forEach(function (s) { byId[s.id] = s; });
@@ -48,7 +49,7 @@ var BookingRules = (function () {
       return { id: id, name: s.name, includes: s.includes, price: s.price };
     });
     var special = null;
-    if (opts.first && items.length) {
+    if (opts.first && opts.firstOff > 0 && items.length) {
       var big = picked.indexOf("haircut") >= 0 || picked.indexOf("full") >= 0;
       if (big) {
         special = { kind: "off", label: "$" + opts.firstOff + " off", amount: -opts.firstOff };
@@ -60,8 +61,16 @@ var BookingRules = (function () {
         special = { kind: "lineup", label: "Free lineup", amount: -lineup.price };
       }
     }
-    var credit = opts.paid && opts.credit > 0 && !special && items.length ? { label: "Referral credit", amount: -opts.credit } : null;
     var subtotal = items.reduce(function (sum, it) { return sum + it.price; }, 0);
+    var credit = null;
+    if (opts.paid && !special && items.length) {
+      if (opts.half > 0) {   // 2nd friend sent: the visit is half off, rounded up to $5 for cash ($65 -> $35, $75 -> $40)
+        var whole = subtotal + opts.travel;
+        credit = { kind: "half", label: "Half off", amount: Math.ceil(whole * (100 - opts.half) / 100 / 5) * 5 - whole };
+      } else if (opts.credit > 0) {
+        credit = { kind: "ten", label: "Referral credit", amount: -opts.credit };
+      }
+    }
     var total = items.length ? Math.max(0, subtotal + opts.travel + (special ? special.amount : 0) + (credit ? credit.amount : 0)) : 0;
     return { ids: picked, items: items, travel: opts.travel, special: special, credit: credit, total: total,
              full: items.length ? subtotal + opts.travel : 0, paid: !!opts.paid };

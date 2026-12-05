@@ -9,6 +9,7 @@
   if (!form) return;
   var sheet = document.getElementById("friend-sheet");
   var nameInput = form.elements.name;
+  var label = form.querySelector("[data-share-label]");   // the card's pop-up: stays open for the next friend
 
   try { nameInput.value = localStorage.getItem("myName") || ""; } catch (e) { /* private mode */ }
 
@@ -22,7 +23,10 @@
     var amount = (document.querySelector("[data-referral-amount]") || {}).textContent || "$10";
     var text = (offer ? card.config.share_text_offer : card.config.share_text).split("{amount}").join(amount);
     var finish = function () {
-      sheet.close();
+      // One friend per share: after the first one, the button asks for a 2nd friend (same link, name kept).
+      // The 2nd friend still gets $10 off; the half off is the sender's, on their next cut (Corey, Dec 5 3:09 PM).
+      if (label) label.textContent = "Send to a second friend for half off your next cut";
+      else sheet.close();
       card.count("friend-sent");
       document.dispatchEvent(new CustomEvent("friend-sent"));
     };

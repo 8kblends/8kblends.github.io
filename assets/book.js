@@ -1,10 +1,12 @@
-// Booking in 4 steps: 1 Name, 2 Haircut, 3 Address, 4 Book (a Tue–Fri day and
-// an open time straight from Ty's calendar, then Book this cut).
-// The Sheet script holds the time and alerts Ty (the same type=booking write
-// as before). No prices on this page. A day with no open times offers a
-// window instead, and Request this time only opens Ty's Instagram DMs.
-// Views (body data-at): name, service, where (steps 1–3); loading, open, empty,
-// request, error (step 4, depending on the times); booked, sent (done).
+// Booking in 4 steps, city first (Corey, Dec 2): 1 City, 2 Day and time (a Tue–Fri day and one of the two fixed
+// starts, 4:30 or 6:30 PM, when Ty's calendar has it open; a taken one shows but can't be tapped), 3 Before you
+// book (one tap, "Sounds good"), 4 Your info (Who sent you?, name, contact, + Beard). Book this cut holds the time
+// and alerts Ty (type=booking); the friend then waits for Ty to confirm. A haircut is the default; the toggle adds
+// the beard. The street address is optional on step 4 ("Add it later" skips it in one tap; Ty's confirmation then
+// asks for it), with an unticked "Save my info for next time". "Request a time" (a small link under
+// the times, and where "Somewhere else" goes) picks a day and window instead; step 4 then says Request this time,
+// which sends it to Ty's dashboard (type=window, no time held) and shows "Sent to Ty"; if that fails, DM me instead.
+// Views (body data-at): city; loading, open, empty, request, error (step 2); check; you; booked, sent (done).
 (function () {
   "use strict";
 
@@ -12,7 +14,6 @@
   var rules = window.BookingRules;
   var form = document.querySelector("[data-book-form]");
   var stepped = document.querySelectorAll("[data-step]");
-  var note = form.querySelector("[data-service-note]");
   var dayGrid = form.querySelector("[data-day-grid]");
   var timeRow = form.querySelector("[data-time-row]");
   var bookBtn = form.querySelector("[data-book]");
@@ -20,57 +21,136 @@
   var errorEl = form.querySelector("[data-error]");
   var nextBtn = form.querySelector("[data-next]");
   var backLink = form.querySelector("[data-back]");
-  var STEPS = ["name", "service", "where", "book"];
-  var STEP_NAMES = ["Name", "Haircut", "Address", "Book"];
-  var WORK = [2, 3, 4, 5];               // Tue–Fri
-  var FIRST_HOUR = 15, LAST_HOUR = 19;   // 3–7 PM, Pacific: a cut starts by 6:30 PM
-  var state = { ids: [], day: null, time: null, cfg: null, phone: false, view: "name", step: 0, times: "loading", done: "", weeks: [], week: 0 };
+  var STEP_NAMES = ["City", "Day and time", "Before you book", "Your info"];
+  var WORK = [2, 3, 4, 5];                     // Tue–Fri (no Mondays)
+  var DOW = ["TUE", "WED", "THU", "FRI"];
+  var STARTS = ["4:30 PM", "6:30 PM"];         // the only times a friend can book (the script sends just these)
+  // BEFORE YOU BOOK line 2 and the + Beard toggle (Paid mode only): a $65 haircut, $75 with the beard.
+  var HAIRCUT_CASH = 65;
+  var BEARD_CASH = 10;
+  function cashAmount() { return "$" + (HAIRCUT_CASH + (beard() ? BEARD_CASH : 0)); }
+  var check = form.querySelector("[data-check]");
+  var gotit = form.querySelector("[data-gotit]");
+  var hint = form.querySelector("[data-check-hint]");
+  var beardBox = form.querySelector("[data-beard]");
+  var cityText = form.querySelector("[data-city-text]");
+  var dmLink = form.querySelector("[data-request-dm]");
+  var dmNote = "";
+  var state = { day: null, time: null, cfg: null, phone: false, view: "city", step: 0, times: "loading", done: "",
+                weeks: [], week: 0, request: false, landed: false, saved: "", returning: false, addrLater: false };
 
   // ---------- views ----------
-  // show(view) records where the times are (or that we're done); paint() shows
-  // the current step, or step 4's times view once the client gets there.
+  // show(view) records where the times are (or that we're done); paint() shows the current step, or on step 2
+  // the times view (or the Request a time window picker).
   function show(view) {
     if (view === "booked" || view === "sent") state.done = view;
     else state.times = view;
     paint();
   }
+  function timesView() {
+    if (state.request && (state.times === "open" || state.times === "empty")) return "request";
+    return state.times;
+  }
   function paint() {
-    var view = state.done || (state.step < 3 ? STEPS[state.step] : state.times);
+    var view = state.done || [null, null, "check", "you"][state.step] || (state.step === 0 ? "city" : timesView());
     state.view = view;
     document.body.setAttribute("data-at", view);
     stepped.forEach(function (el) {
       el.hidden = el.getAttribute("data-step").split(" ").indexOf(view) < 0;
     });
+    dmLink.hidden = view !== "you" || !dmNote;   // DM me shows only after a request fails to send
+    if (view === "you") {
+      bookBtn.hidden = state.request;
+      requestBtn.hidden = !state.request;
+    }
+    form.querySelector("[data-else-field]").hidden = !elsewhere();
+    form.querySelector("[data-times-back]").hidden = elsewhere();
     var bar = document.querySelector("[data-progress]");
     bar.querySelector("[data-progress-name]").textContent = STEP_NAMES[state.step];
     bar.querySelector("[data-progress-count]").textContent = "Step " + (state.step + 1) + " of 4";
     bar.querySelectorAll("li").forEach(function (li, i) { li.className = i <= state.step ? "on" : ""; });
+    // BEFORE YOU BOOK lands once, the first time step 3 opens; after that it shows still (no replay on Back).
+    if (view === "check" && !state.landed) {
+      state.landed = true;
+      setTimeout(function () { check.classList.remove("v2-anim"); }, 3200);
+    }
     ready();
   }
 
   // ---------- steps ----------
-  function stepDone(i) {
+  function gotIt() { return gotit.getAttribute("aria-pressed") === "true"; }
+  // One tap confirms all 4 lines; a second tap takes it back (it's a toggle, aria-pressed).
+  function setGotIt(on) {
+    gotit.setAttribute("aria-pressed", String(on));
+    gotit.querySelector("[data-gotit-label]").textContent = "Sounds good";   // after the tap the CSS adds the ✓: "✓ Sounds good"
+    check.classList.toggle("v2-ok", on);
+  }
+  function cityPick() {
+    var c = form.querySelector('input[name="city"]:checked');
+    return c ? c.value : "";
+  }
+  function elsewhere() { return cityPick() === "else"; }
+  function city() { return (elsewhere() ? cityText.value : cityPick()).trim(); }
+  function windowPick() {
+    var w = form.querySelector('input[name="window"]:checked');
+    return w ? w.value : "";
+  }
+  function beard() { return !!beardBox.checked; }
+  function services() { return beard() ? ["haircut", "beard"] : ["haircut"]; }
+  // The first thing still missing on the step, in page order. Step 3: Sounds good. Step 4: Who sent you?, name,
+  // @handle (or phone).
+  function firstGap() {
     var y = you();
-    if (i === 0) return !!(y.first && (state.phone ? y.phone : y.handle));
-    if (i === 1) return state.ids.length > 0;
-    if (i === 2) return !!(y.address && y.city);
-    return true;
+    if (state.step === 2) return gotIt() ? null : gotit;
+    if (state.step !== 3) return null;
+    if (!card.cleanName(form.elements.ref.value)) return form.elements.ref;
+    if (!y.first) return form.elements.first;
+    if (!(state.phone ? y.phone : y.handle)) return state.phone ? form.elements.phone : form.elements.handle;
+    return null;
+  }
+  function gapHint(gap) {
+    if (gap === gotit) return "Tap Sounds good to keep going.";
+    if (gap === form.elements.ref) return "Tell me who sent you.";
+    return state.phone ? "Add your name and phone." : "Add your name and @handle.";
+  }
+  // Tapping a locked button: scroll to the first gap, outline it, one line under the button. No modal, no shake.
+  function showGap() {
+    var gap = firstGap();
+    if (!gap) return;
+    check.classList.remove("v2-anim");   // an early tap shows the lines and the button straight away
+    hint.textContent = gapHint(gap);
+    hint.hidden = false;
+    form.querySelectorAll(".v2-gap").forEach(function (g) { g.classList.remove("v2-gap"); });
+    gap.classList.add("v2-gap");
+    gap.scrollIntoView({ block: "center", behavior: "smooth" });
+    if (gap.tagName === "INPUT" || gap.tagName === "BUTTON") gap.focus({ preventScroll: true });
+  }
+  function stepDone(i) {
+    if (i === 0) return !!cityPick();
+    if (i === 1) {
+      if (state.view === "request") return !!(state.day && windowPick() && city());
+      return state.view === "open" && !!state.time;
+    }
+    if (i === 2) return gotIt();
+    return !firstGap();
   }
   function go(step) {
     state.step = step;
-    errorEl.textContent = "";
+    hint.hidden = true;
+    resetFallback();
     paint();
     window.scrollTo(0, 0);
   }
   function next() {
+    if (state.step === 2 && !stepDone(2)) return showGap();
     if (state.step < 3 && stepDone(state.step)) go(state.step + 1);
   }
   nextBtn.addEventListener("click", next);
-  // Enter in a field on steps 1–3 means Next (Book this cut is the form's submit, and it's hidden there).
+  // Enter in a field means Next; on step 4 it never sends (Book this cut is a tap).
   form.addEventListener("keydown", function (event) {
-    if (event.key !== "Enter" || state.step > 2 || event.target.tagName !== "INPUT") return;
+    if (event.key !== "Enter" || event.target.tagName !== "INPUT") return;
     event.preventDefault();
-    next();
+    if (state.step < 3) next();
   });
   backLink.addEventListener("click", function (event) {
     if (state.step === 0) return;  // step 1: Back goes to the card
@@ -78,37 +158,30 @@
     go(state.step - 1);
   });
 
-  // ---------- services ----------
-  var chips = form.querySelectorAll('input[name="service"]');
-  function showServices() {
-    var blocked = rules.blocked(state.ids);
-    chips.forEach(function (input) {
-      input.checked = state.ids.indexOf(input.value) >= 0;
-      input.disabled = !!blocked[input.value];
-      var why = input.parentNode.querySelector("[data-why]");
-      if (why) why.textContent = blocked[input.value] || "";
-    });
-    ready();
-  }
-  chips.forEach(function (input) {
+  // ---------- city ----------
+  form.querySelectorAll('input[name="city"]').forEach(function (input) {
     input.addEventListener("change", function () {
-      var t = rules.toggle(state.ids, input.value);
-      state.ids = t.ids;
-      note.textContent = t.note;
-      showServices();
+      // Somewhere else skips the open times and goes to Request a time.
+      state.request = elsewhere();
+      if (state.request) state.time = null;
+      paint();
     });
   });
 
   // ---------- days: Tue–Fri only, a week at a time ----------
-  var hourFmt = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", hourCycle: "h23" });
   function weekday(key) { return new Date(key + "T12:00:00Z").getUTCDay(); }
-  function inHours(z) {
-    var h = Number(hourFmt.format(new Date(z.t)));
-    return h >= FIRST_HOUR && h < LAST_HOUR;
+  function fixed(list) { return (list || []).filter(function (z) { return STARTS.indexOf(z.label) >= 0; }); }
+  // Spots left: only the open fixed starts are counted (never what's booked). A day that has Ty's hours but no
+  // open start left is Full and can't be tapped; a day with no hours at all (or paused) shows no line.
+  function isFull(d) { return !d.slots.length && (d.status === "full" || d.taken.length > 0); }
+  function spotsLine(d) {
+    if (isFull(d)) return "Full";
+    if (!d.slots.length) return "";
+    return d.slots.length + (d.slots.length === 1 ? " spot left" : " spots left");
   }
   function workDays(days) {
     return (days || []).filter(function (d) { return WORK.indexOf(weekday(d.key)) >= 0; }).map(function (d) {
-      return { key: d.key, dow: d.dow, date: d.date, label: d.label, status: d.status, slots: (d.slots || []).filter(inHours) };
+      return { key: d.key, dow: d.dow, date: d.date, label: d.label, status: d.status, slots: fixed(d.slots), taken: fixed(d.taken) };
     });
   }
   // Group into weeks: [{Tue..Fri}], keyed by that week's Tuesday.
@@ -130,18 +203,21 @@
         var gap = document.createElement("span");
         gap.className = "v2-day v2-day-gap";
         var at = new Date(w.tue + i * 86400000);
-        gap.innerHTML = "<span>" + ["TUE", "WED", "THU", "FRI"][i] + "</span><b>" + at.getUTCDate() + "</b>";
+        gap.innerHTML = "<span>" + DOW[i] + "</span><b>" + at.getUTCDate() + "</b>";
         gap.setAttribute("aria-hidden", "true");
         dayGrid.appendChild(gap);
         return;
       }
       var b = document.createElement("button");
       b.type = "button";
-      b.className = "v2-day" + (d.slots.length ? "" : " v2-day-none");
+      var left = spotsLine(d);
+      b.className = "v2-day" + (d.slots.length ? "" : " v2-day-none") + (isFull(d) ? " v2-day-full" : "");
       b.setAttribute("data-key", d.key);
       b.setAttribute("aria-pressed", String(d.key === state.day));
-      b.setAttribute("aria-label", d.label + (d.slots.length ? "" : ", nothing open"));
-      b.innerHTML = "<span>" + esc(d.dow) + "</span><b>" + esc(d.date) + "</b>";
+      b.setAttribute("aria-label", d.label + (left ? ", " + left.toLowerCase() : ", nothing open"));
+      b.disabled = isFull(d);
+      b.innerHTML = "<span>" + esc(d.dow) + "</span><b>" + esc(d.date) + "</b>" +
+        (left ? '<small class="v2-day-left" data-spots aria-hidden="true">' + left.replace(" left", "<br>left") + "</small>" : "");   // same 2-line break on every day
       b.addEventListener("click", function () { pickDay(d); });
       dayGrid.appendChild(b);
     });
@@ -156,19 +232,28 @@
   });
 
   function pickDay(d) {
+    resetFallback();
     state.day = d.key;
     state.dayLabel = d.label;
     state.time = null;
+    if (!elsewhere()) state.request = false;   // a new day shows its open times again (Somewhere else stays on Request)
     dayGrid.querySelectorAll("button.v2-day").forEach(function (b) {
       b.setAttribute("aria-pressed", String(b.getAttribute("data-key") === d.key));
     });
     timeRow.innerHTML = "";
-    d.slots.forEach(function (z) {
+    // Both fixed starts in time order; a taken one stays visible but can't be tapped.
+    var all = d.slots.map(function (z) { return { z: z, open: true }; })
+      .concat(d.taken.map(function (z) { return { z: z, open: false }; }))
+      .sort(function (a, b) { return a.z.t - b.z.t; });
+    all.forEach(function (x) {
+      var z = x.z;
       var b = document.createElement("button");
       b.type = "button";
       b.className = "v2-time";
-      b.textContent = z.label;
+      b.innerHTML = "<span>" + esc(z.label) + "</span>" + (x.open ? "" : "<small>Taken</small>");
+      b.disabled = !x.open;
       b.setAttribute("aria-pressed", "false");
+      if (!x.open) { b.setAttribute("aria-label", z.label + ", taken"); timeRow.appendChild(b); return; }
       b.addEventListener("click", function () {
         state.time = z.t;
         state.timeLabel = z.label;
@@ -178,32 +263,44 @@
       timeRow.appendChild(b);
     });
     form.querySelector("[data-times-label]").textContent = "Open · " + d.label;
-    show(d.slots.length ? "open" : "empty");
+    show(all.length ? "open" : "empty");
   }
 
   function loadTimes() {
     show("loading");
     return card.loadConfig(true).then(function (cfg) {
       state.cfg = cfg;
-      setupCities(cfg.cities || []);
       // Ty paused bookings: every day is empty, so say why.
-      var why = form.querySelector('[data-step="empty"]');
-      if (why) why.textContent = cfg.paused ? "Booking is paused for now. " : "Nothing open this day. ";
+      form.querySelector("[data-empty-why]").textContent = cfg.paused ? "Booking is paused for now." : "Nothing open this day.";
+      // v4: Ty's book is full. New people see "My book's full right now. DM me."; someone who booked on this phone
+      // (or came from a rebook link) still sees the times, and the script checks again.
+      if (cfg.taking === false && !state.returning) return show("closed");
       var days = workDays(cfg.days);
       if (!days.length) return show("error");
       state.weeks = toWeeks(days);
       var keep = days.filter(function (d) { return d.key === state.day; })[0];
-      var first = keep || days.filter(function (d) { return d.slots.length; })[0] || days[0];
+      var first = keep || days.filter(function (d) { return d.slots.length; })[0] ||
+        days.filter(function (d) { return !isFull(d); })[0] || days[0];
       state.week = state.weeks.findIndex(function (w) { return w.cells.indexOf(first) >= 0; });
       state.day = first.key;
       showWeek();
       pickDay(first);
     }, function () {
+      // No availability, no count: a failed reload drops any count from before.
+      dayGrid.querySelectorAll("[data-spots]").forEach(function (el) { el.remove(); });
       show("error");
     });
   }
   form.querySelector("[data-retry]").addEventListener("click", loadTimes);
-  form.querySelector("[data-request]").addEventListener("click", function () { show("request"); });
+  form.querySelector("[data-request]").addEventListener("click", function () {
+    state.request = true;
+    state.time = null;
+    paint();
+  });
+  form.querySelector("[data-times-back]").addEventListener("click", function () {
+    state.request = false;
+    paint();
+  });
 
   // ---------- you ----------
   var swap = form.querySelector("[data-swap]");
@@ -218,76 +315,87 @@
     (state.phone ? form.elements.phone : form.elements.handle).focus();
     ready();
   });
-  var citySelect = form.querySelector("[data-city-select]");
-  var cityText = form.querySelector("[data-city-text]");
-  function setupCities(cities) {
-    if (!cities.length || citySelect.options.length) return;
-    citySelect.innerHTML = '<option value="">Pick your city</option>' + cities.map(function (c) {
-      return "<option>" + c.replace(/[<&"]/g, "") + "</option>";
-    }).join("");
-    var want = cityText.value.trim();
-    if (want && cities.indexOf(want) >= 0) citySelect.value = want;
-    citySelect.hidden = false;
-    cityText.hidden = true;
-    ready();
-  }
-  function city() { return (citySelect.hidden ? cityText.value : citySelect.value).trim(); }
-  function setupSpot() {
-    var s = form.querySelector('input[name="setup"]:checked');
-    return s ? s.value : "";
-  }
   function you() {
     return {
       first: card.cleanName(form.elements.first.value),
       handle: state.phone ? "" : rules.cleanHandle(form.elements.handle.value),
       phone: state.phone ? rules.cleanPhone(form.elements.phone.value) : "",
-      address: form.elements.address.value.trim(),
       city: city()
     };
   }
-  function youDone(y) { return !!(y.first && (state.phone ? y.phone : y.handle) && y.address && y.city); }
-  function whereLine(y) {
-    var spot = setupSpot();
-    return [y.address, y.city].filter(Boolean).join(", ") + (spot && !rules.unsure(spot) ? " · " + spot : "");
+  // The address is optional: "Add it later" skips it in one tap (and never blocks booking); "Add it now" brings it back.
+  var addrBox = form.querySelector("[data-addr]"), addrSkipped = form.querySelector("[data-addr-skipped]");
+  function addrLater(on) {
+    state.addrLater = on;
+    addrBox.hidden = on;
+    addrSkipped.hidden = !on;
+    if (on) { form.elements.address.value = ""; form.elements.save.checked = false; }
   }
+  form.querySelector("[data-addr-later]").addEventListener("click", function () {
+    addrLater(true);
+    form.querySelector("[data-addr-now]").focus();
+  });
+  form.querySelector("[data-addr-now]").addEventListener("click", function () {
+    addrLater(false);
+    form.elements.address.focus();
+  });
+  function address() { return state.addrLater ? "" : form.elements.address.value.replace(/\s+/g, " ").trim().slice(0, 120); }
   form.addEventListener("input", ready);
-  form.addEventListener("change", ready);
+  form.addEventListener("change", function (event) {
+    if (event.target.name === "window") resetFallback();
+    if (event.target.name === "beard") showCash();
+    ready();
+  });
 
   // ---------- the buttons ----------
-  function windowPick() {
-    var w = form.querySelector('input[name="window"]:checked');
-    return w ? w.value : "";
+  // Next on step 3 and the send button on step 4 look locked but still take a tap, so they can point at the gap.
+  function lock(btn, locked) {
+    btn.setAttribute("aria-disabled", String(locked));
+    btn.classList.toggle("v2-locked", locked);
   }
   function ready() {
     if (!bookBtn) return;
-    var y = you();
-    nextBtn.disabled = state.step > 2 || !stepDone(state.step);
-    bookBtn.disabled = state.view !== "open" || !(state.ids.length && state.time && youDone(y));
-    requestBtn.disabled = ["empty", "request"].indexOf(state.view) < 0 || !(state.ids.length && windowPick());
+    var nextLocked = state.step === 2 && !stepDone(2);
+    nextBtn.disabled = state.step > 2 || (state.step !== 2 && !stepDone(state.step));
+    lock(nextBtn, nextLocked);
+    var sendLocked = state.step === 3 && !stepDone(3);
+    lock(bookBtn, sendLocked);
+    lock(requestBtn, sendLocked);
+    bookBtn.disabled = sending || state.step !== 3 || state.request || !state.time;
+    requestBtn.disabled = sending || state.step !== 3 || !state.request || !(state.day && windowPick());
+    if (!nextLocked && !sendLocked) hint.hidden = true;
+    form.querySelectorAll(".v2-gap").forEach(function (g) {
+      if (g === gotit ? gotIt() : !!g.value.trim()) g.classList.remove("v2-gap");
+    });
   }
 
   function fields(via) {
     var y = you();
     return {
       start: String(state.time),
-      services: state.ids.join(","),
+      services: services().join(","),
       first: y.first,
       handle: y.handle,
       phone: y.phone,
-      address: y.address.slice(0, 120),
+      address: address(),
+      save: address() && form.elements.save.checked ? "1" : "",   // unticked: Ty clears it 7 days after the cut
       city: y.city.slice(0, 40),
-      setup: setupSpot(),
-      notes: form.elements.notes.value.trim().slice(0, 200),
+      setup: "",
+      notes: "",
       ref: card.cleanName(form.elements.ref.value),
+      saved: state.saved,   // v4: a rebook link's private code, so the script fills in the saved address
       via: via,
       website: form.elements.website.value
     };
   }
 
   var sending = false;
+  var AREA = "That one's outside my usual area. DM me and we'll figure it out.";
   form.addEventListener("submit", function (event) {
     event.preventDefault();
     if (state.step < 3) return next();
+    if (state.request) return;
+    if (firstGap()) return showGap();
     if (form.elements.website.value || sending || bookBtn.disabled) return;  // hidden field only bots fill in
     sending = true;
     var f = fields("form");
@@ -300,11 +408,13 @@
       if (r && r.ok) return booked(f);
       if (r && r.reason === "taken") {
         state.time = null;
+        go(1);
         loadTimes().then(function () { errorEl.textContent = "That time just got taken. Pick another one."; });
         return;
       }
-      if (r && r.reason === "paused") return loadTimes();
-      if (r && r.reason === "area") return (errorEl.textContent = "That one's outside my usual area. DM me and we'll figure it out.");
+      if (r && r.reason === "paused") { go(1); return loadTimes(); }
+      if (r && r.reason === "area") return (errorEl.textContent = AREA);
+      if (r && r.reason === "full") { state.returning = false; go(1); return show("closed"); }
       errorEl.textContent = "That didn't go through. Check the details and try again.";
     }, function () {
       finish();
@@ -312,64 +422,75 @@
     });
   });
 
-  // Request this time: nothing is saved. The note is copied and Ty's DMs open.
+  // Request this time: the day and window go to Ty's dashboard (no time is held),
+  // then "Sent to Ty". If the send fails, DM me copies the note for Ty's DMs.
+  function requestNote(y, win, what) {
+    return "Hey " + card.config.nickname + "!" + (y.first ? " It's " + y.first + "." : "") +
+      " Can you fit me in " + state.dayLabel + ", " + win + "? " + what + (y.city ? " in " + y.city : "") + " 💈";
+  }
+  dmLink.addEventListener("click", function () { if (dmNote) card.copyText(dmNote); });
+  // A new day, window or send means the old fallback note is stale.
+  function resetFallback() {
+    dmNote = "";
+    if (dmLink) dmLink.hidden = true;
+    errorEl.textContent = "";
+  }
   requestBtn.addEventListener("click", function () {
-    if (requestBtn.disabled) return;
+    if (firstGap()) return showGap();
+    if (requestBtn.disabled || sending) return;
     var y = you();
     var win = windowPick();
-    var what = names(state.ids);
-    var where = whereLine(y);
-    var message = "Hey " + card.config.nickname + "!" + (y.first ? " It's " + y.first + "." : "") +
-      " Can you fit me in " + state.dayLabel + ", " + win + "? " + what + (where ? " at " + where : "") + " 💈";
-    card.copyText(message);
-    form.querySelector("[data-sent-what]").textContent = what;
-    form.querySelector("[data-sent-when]").textContent = state.dayLabel + " · " + win;
-    form.querySelector("[data-sent-where]").textContent = where;
-    if (y.first || y.address) remember(fields("dm"));
-    card.count("book-request");
-    show("sent");
-    window.scrollTo(0, 0);
-    setTimeout(function () { location.href = card.config.dm; }, 900);
+    var what = names(services());
+    var f = fields("form");
+    delete f.start;
+    f.day = state.day;
+    f.window = win;
+    resetFallback();
+    sending = true;
+    requestBtn.textContent = "Sending…";
+    requestBtn.disabled = true;
+    var finish = function () { sending = false; requestBtn.textContent = "Request this time"; ready(); };
+    var fallback = function (why) {
+      dmNote = requestNote(y, win, what);
+      dmLink.hidden = false;
+      errorEl.textContent = why || "That didn't send. Tap DM me and paste the note it copies.";
+    };
+    card.send("window", f).then(function (r) {
+      finish();
+      if (r && r.reason === "full") { state.returning = false; go(1); return show("closed"); }
+      if (!(r && r.ok)) return fallback(r && r.reason === "area" ? AREA : "");
+      form.querySelector("[data-sent-what]").textContent = what;
+      form.querySelector("[data-sent-when]").textContent = state.dayLabel + " · " + win;
+      form.querySelector("[data-sent-where]").textContent = y.city;
+      remember(f);
+      card.count("book-request");
+      show("sent");
+      window.scrollTo(0, 0);
+    }, function () { finish(); fallback(""); });
   });
 
-  // ---------- You're booked ----------
+  // ---------- Waiting for Ty to confirm (the time is held; no calendar file until Ty confirms) ----------
   function booked(f) {
     remember(f);
     card.count("book-sent");
-    form.querySelector("[data-appt-what]").textContent = names(state.ids);
+    form.querySelector("[data-appt-what]").textContent = names(services());
     form.querySelector("[data-appt-when]").textContent = state.dayLabel + " · " + state.timeLabel;
-    form.querySelector("[data-appt-where]").textContent = whereLine(you());
-    form.querySelector("[data-ics]").href = ics(f);
+    form.querySelector("[data-appt-where]").textContent = [f.address, f.city].filter(Boolean).join(", ");
     show("booked");
     window.scrollTo(0, 0);
   }
 
-  function ics(f) {
-    var stamp = function (ms) { return new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z"); };
-    var cut = 90 * 60000;
-    var text = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//8kblends//booking//EN", "BEGIN:VEVENT",
-      "UID:" + f.start + "-" + (f.handle || f.phone) + "@8kblends",
-      "DTSTAMP:" + stamp(Date.now()), "DTSTART:" + stamp(Number(f.start)), "DTEND:" + stamp(Number(f.start) + cut),
-      "SUMMARY:" + names(state.ids) + " with " + card.config.nickname + " (8kblends)",
-      "LOCATION:" + [f.address, f.city].filter(Boolean).join("\\, "),
-      "BEGIN:VALARM", "TRIGGER:-PT2H", "ACTION:DISPLAY", "DESCRIPTION:Fresh cut in 2 hours", "END:VALARM",
-      "END:VEVENT", "END:VCALENDAR"].join("\r\n");
-    return "data:text/calendar;charset=utf-8," + encodeURIComponent(text);
-  }
-
   // ---------- helpers ----------
-  function names(ids) {
-    var services = (state.cfg && state.cfg.services) || [];
-    return services.filter(function (s) { return rules.normalize(ids).indexOf(s.id) >= 0; })
-      .map(function (s) { return s.name; }).join(" + ");
-  }
+  // "Haircut" or "Haircut + Beard" (the script files haircut + beard as the Full package on Ty's side).
+  function names(ids) { return ids.indexOf("beard") >= 0 ? "Haircut + Beard" : "Haircut"; }
   function esc(text) {
     return String(text).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; });
   }
   function remember(f) {
     try {
+      // Name, contact, city and Who sent you? come back next time. The Sounds good tap and the address never do.
       localStorage.setItem("booker", JSON.stringify({ first: f.first, handle: f.handle, phone: f.phone,
-        address: f.address, city: f.city, setup: f.setup, viaPhone: state.phone }));
+        city: f.city, ref: f.ref, viaPhone: state.phone }));
       if (f.handle) localStorage.setItem("bookedHandle", f.handle);
       if (f.first) localStorage.setItem("myName", f.first);
     } catch (e) { /* private mode */ }
@@ -379,17 +500,53 @@
     try { b = JSON.parse(localStorage.getItem("booker") || "null"); } catch (e) { b = null; }
     if (card.referredBy()) form.elements.ref.value = card.referredBy();
     if (!b) return;
+    state.returning = true;
+    if (!form.elements.ref.value && b.ref) form.elements.ref.value = b.ref;
     form.elements.first.value = b.first || "";
     form.elements.handle.value = b.handle ? "@" + b.handle : "";
     form.elements.phone.value = b.phone ? rules.showPhone(b.phone) : "";
-    form.elements.address.value = b.address || "";
-    cityText.value = b.city || "";
-    var setup = form.querySelector('input[name="setup"][value="' + (b.setup || "") + '"]');
-    if (setup) setup.checked = true;
+    var chip = b.city && form.querySelector('input[name="city"][value="' + String(b.city).replace(/["\\]/g, "") + '"]');
+    if (chip) chip.checked = true;
+    else if (b.city) { form.querySelector('input[name="city"][value="else"]').checked = true; cityText.value = b.city; state.request = true; }
     usePhone(!!b.viaPhone);
   }
 
+  // The cash line and the beard price (Paid mode shows them; CSS hides data-paid="on" otherwise).
+  function showCash() {
+    form.querySelectorAll("[data-cash-amount]").forEach(function (el) { el.textContent = cashAmount() + " "; el.hidden = false; });
+    form.querySelectorAll("[data-beard-price]").forEach(function (el) { el.textContent = " $" + BEARD_CASH; el.hidden = false; });
+    form.querySelectorAll("[data-price-line]").forEach(function (el) {
+      el.textContent = "$" + HAIRCUT_CASH + " cut, +$" + BEARD_CASH + " beard. Cash."; el.hidden = false;
+    });
+  }
+  gotit.addEventListener("click", function () { setGotIt(!gotIt()); ready(); });
+  // Sounds good starts untapped, even when the browser brings the page back from its cache.
+  function clearTicks() { setGotIt(false); ready(); }
+  clearTicks();
+  // Back from the cache (say after DM me): Sounds good is untapped again, so step 3 comes back with the hint.
+  window.addEventListener("pageshow", function (event) {
+    if (!event.persisted || state.done) return;
+    clearTicks();
+    if (state.step > 2) { go(2); showGap(); }
+  });
+  // v4: a rebook link (?r=code, from "Ready for a cut this week?") fills in the saved name, contact and city.
+  function useSaved(code) {
+    return card.ask({ a: "saved", r: code }).then(function (r) {
+      if (!r || !r.ok) return;
+      state.saved = code;
+      state.returning = true;
+      form.elements.first.value = r.first || "";
+      usePhone(!r.handle && !!r.phone);
+      form.elements.handle.value = r.handle ? "@" + r.handle : "";
+      form.elements.phone.value = r.phone ? rules.showPhone(r.phone) : "";
+      var chip = r.city && form.querySelector('input[name="city"][value="' + String(r.city).replace(/["\\]/g, "") + '"]');
+      if (chip) { chip.checked = true; state.request = false; }
+      paint();
+    }, function () {});
+  }
   restore();
-  showServices();
-  loadTimes();
+  showCash();
+  paint();
+  var savedCode = (new URLSearchParams(location.search).get("r") || "").replace(/[^0-9a-f]/g, "");
+  (savedCode ? useSaved(savedCode) : Promise.resolve()).then(loadTimes);
 })();

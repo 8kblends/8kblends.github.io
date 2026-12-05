@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/dm-sans-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/bodoni-moda-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/v2.css?v=049cc95f3b">
+<link rel="stylesheet" href="/assets/v2.css?v=01fb0a3acc">
 
 
 <title>Ty The Barber · 8kblends</title>
@@ -40,11 +40,11 @@
   <main class="v2-main">
     <p class="v2-banner" data-ref-banner hidden></p>
     <h2 class="v2-hook">Looking for your next Barber?</h2>
-    <p class="v2-hours">Tue–Fri · 3–7 PM · I come to you.</p>
+    <p class="v2-hours">Tue–Fri · 4:30–9 PM · I come to you.</p>
 
     <nav class="v2-rows" aria-label="8kblends">
       <a class="v2-row" href="https://www.instagram.com/8kblends/" data-count="follow"><span>Follow @8kblends</span><svg class="v2-chev-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
-      <button class="v2-row" type="button" data-open-sheet="friend-sheet" data-count="friend"><span>Send a friend</span><span class="v2-row-tag">$10 off each</span></button>
+      <button class="v2-row" type="button" data-open-sheet="friend-sheet" data-count="friend"><span>Send a friend</span><span class="v2-row-tag v2-pill">$10 off each</span></button>
       <a class="v2-row" href="/tyler-campbell.vcf" data-after="follow-sheet" data-count="save"><span>Save my contact</span><svg class="v2-chev-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
       <a class="v2-row" href="/review/" data-count="review"><span>Leave a review</span><svg class="v2-chev-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
     </nav>
@@ -86,18 +86,22 @@
     <li><span class="steps3-n">3</span><span class="steps3-l">You get<br>$10 off</span></li>
   </ol>
 
+  <!-- Every 2nd friend: half off the sender's next visit. One name, one share (Corey, Dec 5 3:00 PM). Corey's words, locked. -->
+  <p class="sheet-note" data-copy="locked">One friend per share. When 2 friends get a cut, your next one's half off. - Ty</p>
   <form class="sheet-form" data-friend-form>
-    <label class="field">
-      <span>Your name</span>
-      <input name="name" autocomplete="given-name" maxlength="24" required>
+    <label class="field field-plain" data-copy="locked">
+      <span>Your name (so I know it's from you)</span>
+      <input name="name" autocomplete="given-name" maxlength="24" placeholder="e.g. Jay" required>
     </label>
-    <button class="v2-btn v2-btn-primary" type="submit">Share my card</button>
+    <!-- Corey's words, locked (Dec 5 3:09 PM). After the first share goes through, friend.js swaps in
+         "Send to a second friend for half off your next cut" (same link, name kept) and keeps it after that. -->
+    <button class="v2-btn v2-btn-share" type="submit" data-share-label data-copy="locked">Share to a friend for $10 off</button>
   </form>
   <form method="dialog"><button class="sheet-later">Maybe later</button></form>
 </dialog>
 
 <script type="application/json" id="site-config">{"site": "https://8kblends.github.io", "company": "Ty The Barber", "nickname": "Ty", "dm": "https://ig.me/m/8kblends", "endpoint": "https://script.google.com/macros/s/AKfycbwviMHjZOcUVLB2PJBwBjjKKElLPbeXS-Q68Xgtw4oMO0ocJk8Ds4v7jdi9OsdoQ2rn/exec", "share_text": "Fresh cuts at your place from Ty at 8kblends 💈 Book with my link:", "banner": "{name} sent you! Welcome.", "share_text_offer": "Fresh cuts at your place from Ty at 8kblends 💈 Book with my link and we both get {amount} off:", "banner_offer": "{name} sent you! {amount} off your first cut."}</script>
-<script src="/assets/card.js?v=049cc95f3b" defer></script>
-<script src="/assets/friend.js?v=049cc95f3b" defer></script>
+<script src="/assets/card.js?v=01fb0a3acc" defer></script>
+<script src="/assets/friend.js?v=01fb0a3acc" defer></script>
 </body>
 </html>

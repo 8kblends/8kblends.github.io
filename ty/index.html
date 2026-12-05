@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/oswald-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/mr-dafoe-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=049cc95f3b">
+<link rel="stylesheet" href="/assets/site.css?v=01fb0a3acc">
 
 
 <title>8kblends · Ty</title>
@@ -55,6 +55,10 @@
         <p class="dash-card-text"><b>Bookings are paused.</b> Nobody can book until you turn them back on.</p>
         <button class="btn btn-primary" type="button" data-pause="0">Turn bookings back on</button>
       </div>
+      <div class="dash-card dash-paused" data-taking-card hidden>
+        <p class="dash-card-text"><b>Not taking new clients.</b> New people see "My book's full right now. DM me." Regulars can still book.</p>
+        <button class="btn btn-primary" type="button" data-taking="1">Take new clients again</button>
+      </div>
       <div class="dash-card" data-open-card hidden>
         <p class="dash-card-text" data-open-text></p>
         <a class="btn btn-primary" href="https://calendar.google.com/calendar/render?action=TEMPLATE&amp;text=Open" data-count="add-open">Add open times</a>
@@ -72,7 +76,7 @@
         <a href="/ty/#kit">House-call kit</a>
         <a href="https://calendar.google.com/calendar/r/week">Open times</a>
       </nav>
-      <p class="dash-foot"><span data-dash-updated></span><button class="dash-pause" type="button" data-pause="1" hidden>Pause bookings</button></p>
+      <p class="dash-foot"><span data-dash-updated></span><span class="dash-switches"><button class="dash-taking" type="button" data-taking="0" hidden>Book full</button><button class="dash-pause" type="button" data-pause="1" hidden>Pause bookings</button></span></p>
     </section>
 
     <section class="ty-view" data-view="link" hidden>
@@ -84,31 +88,80 @@
       </form>
     </section>
 
-    <section class="ty-view" data-view="message" hidden>
-      <a class="dash-back" href="/ty/" data-dash-back hidden>‹ All appointments</a>
-      <p class="ty-kicker" data-kicker>Message ready</p>
-      <p class="ty-status" data-status></p>
-      <p class="ty-to" data-to></p>
-      <div class="ty-client" data-client hidden>
-        <p class="ty-client-row"><span class="ty-client-line" data-client-line></span><button class="ty-note-edit" type="button" data-note-edit>Add a note</button></p>
-        <p class="ty-note" data-note-text hidden></p>
-        <form class="ty-note-form" data-note-form hidden>
-          <label class="visually-hidden" for="ty-note">Note about this client</label>
-          <input id="ty-note" name="note" maxlength="200" autocomplete="off" placeholder="Low taper, #2 on the sides…">
-          <button class="btn btn-soft" type="submit">Save</button>
-        </form>
+    <!-- The confirm card (design L2, iPhone Settings-style groups). Nothing here sends or logs on its own:
+         only Ty's tap on Send (share sheet sent) or I sent it (after a copy) logs it. -->
+    <section class="ty-view l2" data-view="message" hidden>
+      <header class="l2-nav">
+        <a class="l2-back" href="/ty/" data-dash-back hidden>‹ Back</a>
+        <h1 class="l2-title" data-kicker>Message ready</h1>
+        <span class="l2-chip" data-chip hidden></span>
+      </header>
+      <p class="l2-status" data-status></p>
+      <p class="l2-tag" data-other-area hidden></p>
+      <p class="l2-banner" data-banner role="status" hidden></p>
+
+      <div class="l2-body" data-main>
+        <h2 class="l2-label">Client</h2>
+        <div class="l2-group">
+          <div class="l2-row"><span>Name</span><b data-name></b></div>
+          <div class="l2-row" data-contact-row><span data-contact-label>Instagram</span><b data-contact></b></div>
+          <div class="l2-row" data-client hidden><span data-client-label>Referral</span><b data-client-line></b></div>
+          <!-- Who sent a new client (Corey, Dec 5): Ty matches "Who sent you?" to a client. OK takes $10 off this first cut. -->
+          <div class="l2-row l2-ref" data-ref hidden><span>Sent by</span><div class="l2-val"><b data-ref-line></b><div class="l2-ref-btns" data-ref-btns></div></div></div>
+        </div>
+
+        <div data-appt>
+          <h2 class="l2-label">Appointment</h2>
+          <div class="l2-group">
+            <div data-details></div>
+            <div class="l2-row l2-notes" data-notes-row>
+              <span>Notes</span>
+              <div class="l2-val">
+                <b data-booking-note hidden></b>
+                <p class="ty-note" data-note-text hidden></p>
+                <button class="l2-add" type="button" data-note-edit>Add a note</button>
+                <form class="ty-note-form" data-note-form hidden>
+                  <label class="visually-hidden" for="ty-note">Note about this client</label>
+                  <input id="ty-note" name="note" maxlength="200" autocomplete="off" placeholder="Low taper, #2 on the sides…">
+                  <button class="l2-save" type="submit">Save</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <fieldset class="chips ty-chips" data-quick hidden><legend class="l2-label" data-quick-label></legend></fieldset>
+
+        <div data-msg-block hidden>
+          <h2 class="l2-label"><span data-msg-label>Message</span><button class="l2-edit-link" type="button" data-edit>Edit</button></h2>
+          <div class="l2-group l2-msg" data-message-view></div>
+        </div>
       </div>
-      <dl class="ty-details" data-details></dl>
-      <fieldset class="chips ty-chips" data-quick hidden><legend data-quick-label></legend></fieldset>
-      <label class="visually-hidden" for="ty-message">Message</label>
-      <textarea class="ty-bubble" id="ty-message" data-message rows="4"></textarea>
-      <a class="btn btn-primary btn-stack" href="#" data-send-msg><span data-send-label>Copy &amp; open DM</span><span class="sub" data-send-sub></span></a>
-      <p class="ty-track" data-track hidden><span aria-hidden="true">✓</span>This tap logs it as sent.</p>
-      <div class="ty-next" data-next hidden>
-        <p class="ty-next-left" data-next-left></p>
-        <a class="btn btn-stack btn-next" href="/ty/" data-next-link><span data-next-title></span><span class="sub" data-next-sub></span></a>
+
+      <div class="l2-foot" data-foot>
+        <button class="l2-send" type="button" data-send-msg hidden><span data-send-label>Send confirmation</span></button>
+        <p class="l2-line" data-track hidden><span data-send-sub></span></p>
+        <button class="l2-link" type="button" data-again hidden>Send again</button>
+        <div class="l2-wide" data-wide></div>
+        <nav class="l2-strip" data-actions aria-label="Appointment actions"></nav>
+        <div class="ty-next" data-next hidden>
+          <p class="ty-next-left" data-next-left></p>
+          <a class="btn btn-stack btn-next" href="/ty/" data-next-link><span data-next-title></span><span class="sub" data-next-sub></span></a>
+        </div>
       </div>
-      <div class="ty-actions" data-actions></div>
+
+      <div class="l2-sheet" data-sheet hidden>
+        <header class="l2-nav">
+          <button class="l2-navbtn" type="button" data-reset>Reset</button>
+          <h2 class="l2-title">Edit message</h2>
+          <button class="l2-navbtn" type="button" data-save>Save</button>
+        </header>
+        <label class="l2-label" for="ty-message" data-edit-label>Message</label>
+        <textarea class="l2-group l2-editbox" id="ty-message" data-message rows="6"></textarea>
+        <p class="l2-help">Only you see changes. Send uses this text.</p>
+        <button class="l2-send" type="button" data-save>Save message</button>
+        <button class="l2-link" type="button" data-reset>Reset to default</button>
+      </div>
     </section>
 
     <section class="ty-view" data-view="pick" hidden>
@@ -151,9 +204,9 @@
   </main>
 </div>
 <script type="application/json" id="site-config">{"site": "https://8kblends.github.io", "company": "Ty The Barber", "nickname": "Ty", "dm": "https://ig.me/m/8kblends", "endpoint": "https://script.google.com/macros/s/AKfycbwviMHjZOcUVLB2PJBwBjjKKElLPbeXS-Q68Xgtw4oMO0ocJk8Ds4v7jdi9OsdoQ2rn/exec", "share_text": "Fresh cuts at your place from Ty at 8kblends 💈 Book with my link:", "banner": "{name} sent you! Welcome.", "share_text_offer": "Fresh cuts at your place from Ty at 8kblends 💈 Book with my link and we both get {amount} off:", "banner_offer": "{name} sent you! {amount} off your first cut."}</script>
-<script src="/assets/card.js?v=049cc95f3b" defer></script>
-<script src="/assets/booking-rules.js?v=049cc95f3b" defer></script>
-<script src="/assets/dash.js?v=049cc95f3b" defer></script>
-<script src="/assets/ty.js?v=049cc95f3b" defer></script>
+<script src="/assets/card.js?v=01fb0a3acc" defer></script>
+<script src="/assets/booking-rules.js?v=01fb0a3acc" defer></script>
+<script src="/assets/dash.js?v=01fb0a3acc" defer></script>
+<script src="/assets/ty.js?v=01fb0a3acc" defer></script>
 </body>
 </html>

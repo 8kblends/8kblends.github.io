@@ -18,6 +18,21 @@
     toast.timer = setTimeout(function () { toastEl.classList.remove("show"); }, 2200);
   }
 
+  // Ty's messages: the phone's share sheet (Messages, Instagram…), or a copy where there is none.
+  // Resolves "shared" or "copied"; rejects when the share sheet is closed without sending.
+  // Resolves "shared" (the share sheet sent it), "copied", or "copy-failed" (no share sheet and the
+  // clipboard said no). Rejects with AbortError when Ty closes the share sheet: nothing went out.
+  function shareText(text) {
+    var copy = function () { return copyText(text).then(function (ok) { return ok ? "copied" : "copy-failed"; }); };
+    if (navigator.share) {
+      return navigator.share({ text: text }).then(function () { return "shared"; }, function (e) {
+        if (e && e.name === "AbortError") throw e;
+        return copy();
+      });
+    }
+    return copy();
+  }
+
   function copyText(text) {
     if (navigator.clipboard && window.isSecureContext) {
       return navigator.clipboard.writeText(text).then(function () { return true; }, fallback);
@@ -198,7 +213,7 @@
 
   window.card = {
     openSheet: openSheet, afterReturn: afterReturn, toast: toast,
-    copyText: copyText, count: count, cleanName: cleanName, send: send, ask: ask, loadConfig: loadConfig,
+    copyText: copyText, shareText: shareText, count: count, cleanName: cleanName, send: send, ask: ask, loadConfig: loadConfig,
     config: config, referredBy: function () { return referredBy; }
   };
 

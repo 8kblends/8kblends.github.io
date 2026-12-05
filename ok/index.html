@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/oswald-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/mr-dafoe-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=049cc95f3b">
+<link rel="stylesheet" href="/assets/site.css?v=01fb0a3acc">
 
 
 <title>Your appointment · 8kblends</title>
@@ -44,6 +44,15 @@
     <section class="ok-view" data-view="booking" hidden>
       <h2 class="hook" data-title>See you soon</h2>
       <p class="book-when" data-when></p>
+      <!-- v4 (Corey, Dec 2): Ty's confirmation links here while the address is missing. The box starts unticked;
+           unticked, the address is cleared 7 days after the cut. -->
+      <form class="book-form ok-address" data-address-form hidden>
+        <p class="done-text ok-need" data-copy="locked">I need this to find you. - Ty</p>
+        <label class="field"><input name="street" autocomplete="street-address" maxlength="120" placeholder="Street address" aria-label="Street address" required></label>
+        <label class="check ok-save" data-copy="locked"><input type="checkbox" name="save" data-save-info>Save my info for next time</label>
+        <p class="ok-save-sub" data-copy="locked">Only Ty sees it.</p>
+        <button class="btn btn-primary" type="submit">Send it</button>
+      </form>
       <div class="ok-where" data-where-row>
         <span aria-hidden="true">📍</span><span class="ok-where-text" data-where></span>
         <button class="link-btn" type="button" data-edit>Edit</button>
@@ -68,6 +77,7 @@
         <button class="btn btn-primary" type="submit">Save</button>
       </form>
       <p class="done-text" data-note hidden></p>
+      <p class="done-text ok-prep" data-prep hidden></p>
       <button class="btn btn-primary" type="button" data-coming>Confirm 👍</button>
       <button class="btn btn-soft" type="button" data-cancel>Can't make it</button>
       <a class="link-btn" href="#" data-ics download="8kblends.ics">Add to your calendar</a>
@@ -81,8 +91,8 @@
   </main>
 </div>
 <script type="application/json" id="site-config">{"site": "https://8kblends.github.io", "company": "Ty The Barber", "nickname": "Ty", "dm": "https://ig.me/m/8kblends", "endpoint": "https://script.google.com/macros/s/AKfycbwviMHjZOcUVLB2PJBwBjjKKElLPbeXS-Q68Xgtw4oMO0ocJk8Ds4v7jdi9OsdoQ2rn/exec", "share_text": "Fresh cuts at your place from Ty at 8kblends 💈 Book with my link:", "banner": "{name} sent you! Welcome.", "share_text_offer": "Fresh cuts at your place from Ty at 8kblends 💈 Book with my link and we both get {amount} off:", "banner_offer": "{name} sent you! {amount} off your first cut."}</script>
-<script src="/assets/card.js?v=049cc95f3b" defer></script>
-<script src="/assets/booking-rules.js?v=049cc95f3b" defer></script>
-<script src="/assets/ok.js?v=049cc95f3b" defer></script>
+<script src="/assets/card.js?v=01fb0a3acc" defer></script>
+<script src="/assets/booking-rules.js?v=01fb0a3acc" defer></script>
+<script src="/assets/ok.js?v=01fb0a3acc" defer></script>
 </body>
 </html>

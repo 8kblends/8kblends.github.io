@@ -96,6 +96,10 @@
     var known = typeof data.paused === "boolean";
     $("[data-paused-card]").hidden = !data.paused;
     $(".dash-pause").hidden = !known || data.paused;
+    // v4: "Taking new clients" off (Book full): a card says so, with the way back on.
+    var takingKnown = typeof data.taking === "boolean";
+    $("[data-taking-card]").hidden = !takingKnown || data.taking;
+    $(".dash-taking").hidden = !takingKnown || !data.taking;
     var low = !data.paused && typeof data.openDays === "number" && data.openDays < 3;
     $("[data-open-card]").hidden = !low;
     if (low) {
@@ -116,18 +120,37 @@
     });
   });
 
-  var ICON = { confirm: "⏳", sendConfirm: "💬", sendReminder: "⏰", notComing: "👍", after: "✂️" };
+  document.querySelectorAll("[data-taking]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var on = b.getAttribute("data-taking") === "1";
+      if (!on && !window.confirm("Book full? New people will see \"My book's full right now. DM me.\" Regulars can still book.")) return;
+      card.send("taking", { k: key(), on: on ? "1" : "0" }).then(function (r) {
+        if (!r || !r.ok) throw new Error("not saved");
+        data.taking = r.taking;
+        cards();
+        card.toast(r.taking ? "Taking new clients ✓" : "Book full: no new clients");
+      }).catch(function () { card.toast("That didn't work. Try again"); });
+    });
+  });
+
+  var ICON = { confirm: "⏳", timeRequest: "🕒", sendConfirm: "💬", sendReminder: "⏰", notComing: "👍", after: "✂️",
+               askAddress: "📍", bookNext: "📅", nextCut: "🔁" };
   function needsList() {
     if (!data.needs.length) return '<p class="dash-empty">Nothing overdue ✓</p>';
     return data.needs.map(function (n) {
-      return '<a class="dash-row task" href="' + esc(local(n.url)) + '"><span class="dash-ic" aria-hidden="true">' + (ICON[n.kind] || "•") +
+      var task = '<a class="dash-row task" href="' + esc(local(n.url)) + '"><span class="dash-ic" aria-hidden="true">' + (ICON[n.kind] || "•") +
              '</span><span class="dash-main"><b>' + esc(n.title) + "</b><small>" + esc(n.sub) + '</small></span><span class="dash-go" aria-hidden="true">›</span></a>';
+      // A booking waiting on Ty: answer it right here.
+      if (n.kind !== "confirm") return task;
+      var at = function (d) { return esc(local(n.url) + "&do=" + d); };
+      return '<div class="dash-task">' + task + '<div class="dash-answer"><a class="btn btn-primary" href="' + at("confirm") + '">Confirm</a>' +
+             '<a class="btn btn-soft" href="' + at("move") + '">Change time</a><a class="btn btn-soft" href="' + at("cant") + "\">Can't do it</a></div></div>";
     }).join("");
   }
 
   var STATUS = { Requested: ["wait", "Waiting on you"], Confirmed: ["ok", "Confirmed"], Done: ["done", "Done"], "No-show": ["off", "No-show"] };
   function row(r) {
-    var st = r.manual ? ["hand", "Added by hand"] : r.coming && r.status === "Confirmed" ? ["ok", "Coming 👍"] : STATUS[r.status] || ["off", r.status];
+    var st = r.manual ? ["hand", "Added by hand"] : r.request && r.status === "Requested" ? ["wait", "Time request"] : r.coming && r.status === "Confirmed" ? ["ok", "Coming 👍"] : STATUS[r.status] || ["off", r.status];
     var bits = [r.city || r.where];
     if (r.drive !== "") bits.push((r.far ? "⚠ " : "") + r.drive + " min");
     if (r.ask) bits.push('<span class="dash-ask">ask where to set up</span>');
@@ -136,8 +159,43 @@
       (r.what ? " · " + esc(r.what) : "") + (r.total !== "" && r.total != null ? " · $" + esc(r.total) : "") + "</b><small>" +
       bits.filter(Boolean).map(function (b, i) { return i === 0 ? esc(b) : b; }).join(" · ") + '</small></span><span class="dash-pill ' +
       st[0] + '">' + esc(st[1]) + "</span>";
-    return r.url ? '<a class="dash-row" href="' + esc(local(r.url)) + '">' + inner + "</a>" : '<div class="dash-row">' + inner + "</div>";
+    var line = r.url ? '<a class="dash-row" href="' + esc(local(r.url)) + '">' + inner + "</a>" : '<div class="dash-row">' + inner + "</div>";
+    // The night before: Remind opens the share sheet with the message; once sent it stops asking.
+    // Copied (no share sheet): nothing is logged until Ty taps I sent it.
+    if (r.remind) {
+      line += r.reminded ? '<p class="dash-reminded">✓ Reminder sent</p>'
+        : r.copied ? '<button class="btn btn-soft dash-remind" type="button" data-remind-sent="' + esc(r.id) + '">I sent it</button>'
+        : '<button class="btn btn-soft dash-remind" type="button" data-remind="' + esc(r.id) + '">Remind ' + esc(r.name) + "</button>";
+    }
+    return line;
   }
+  $("[data-dash-list]").addEventListener("click", function (event) {
+    var button = event.target.closest("[data-remind], [data-remind-sent]");
+    if (!button || !data) return;
+    var id = button.getAttribute("data-remind") || button.getAttribute("data-remind-sent");
+    var rows = ["today", "week", "next"].reduce(function (all, k) { return all.concat(data[k] || []); }, []);
+    var r = rows.filter(function (x) { return x.id === id; })[0];
+    if (!r) return;
+    var each = function (fn) { rows.forEach(function (x) { if (x.id === r.id) fn(x); }); };
+    // Logged only when it really went out: the share sheet sent it, or Ty taps I sent it after pasting.
+    var sent = function () {
+      var u = new URL(r.url, location.href).searchParams;
+      card.ask({ a: "sent", b: u.get("b"), k: u.get("k"), m: "remind" }).catch(function () {});
+      each(function (x) { x.reminded = true; x.copied = false; });
+      data.needs = data.needs.filter(function (n) { return !(n.kind === "sendReminder" && n.id === r.id); });
+      data.counts.needs = data.needs.length;
+      render();
+      card.toast("Reminder sent ✓");
+    };
+    if (button.hasAttribute("data-remind-sent")) { sent(); return; }
+    card.shareText(r.remind).then(function (how) {
+      if (how === "shared") { sent(); return; }
+      if (how === "copy-failed") { card.toast("Couldn't copy. Open the appointment to copy it"); return; }
+      each(function (x) { x.copied = true; });
+      render();
+      card.toast("Copied. Paste it in Messages or Instagram, then tap I sent it");
+    }, function () { /* closed without sending */ });
+  });
   function dayRows(rows, empty) {
     return rows.length ? rows.map(row).join("") : '<p class="dash-empty">' + empty + "</p>";
   }

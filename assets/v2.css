@@ -12,6 +12,7 @@
   --quiet: rgba(242, 242, 242, .42);
   --rule: rgba(242, 242, 242, .2);
   --wine: #6E1E28;
+  --red: #9B1D2B;   /* brand red, between the old wine and #C4202F (Corey, Dec 5 3:09 PM): white text on it is 8.1:1 */
   --cream: #F0D6D8;
   --r: 2px;
   --side: 18px;
@@ -61,6 +62,7 @@ body.v2 {
 .v2-say { margin: 0 0 12px; font-size: 15px; color: var(--ink); }
 .v2-error { margin: 12px 0 0; font-size: 13px; color: var(--cream); }
 .v2-error:empty { display: none; }
+.v2-fallback { margin-top: 12px; }
 .v2-dm { margin: 18px 0 0; font-size: 13px; color: var(--muted); }
 .v2-dm a, .v2-quiet a, .v2-link {
   color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px;
@@ -95,6 +97,8 @@ body.v2 {
   font-size: 15px; font-weight: 500; text-align: left; text-decoration: none; color: var(--ink); cursor: pointer;
 }
 .v2-row-tag { font-size: 13px; font-weight: 600; color: var(--cream); white-space: nowrap; }
+/* Send a friend's offer as an accent pill, so that row stands out from Follow / Save / Review (Corey, Dec 5). */
+.v2-row-tag.v2-pill { padding: 5px 10px; border-radius: 999px; background: var(--red); color: #fff; }
 .v2-chev-icon { width: 18px; height: 18px; color: var(--quiet); flex: none; }
 /* The card's mascot takes whatever room is left above Book a cut, so the card fits one screen. */
 .v2-card .v2-page { height: 100vh; height: 100svh; }
@@ -171,7 +175,7 @@ body.v2 {
   font-size: 20px; cursor: pointer;
 }
 .v2-chev:disabled { color: var(--quiet); border-color: transparent; cursor: default; }
-.v2-day-grid { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.v2-day-grid { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
 .v2-day {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   height: 58px; border: 1px solid var(--rule); border-radius: var(--r); background: none; cursor: pointer;
@@ -182,6 +186,12 @@ body.v2 {
 .v2-day[aria-pressed="true"] span { color: var(--bg); }
 .v2-day-none b { color: var(--quiet); }
 .v2-day-none[aria-pressed="true"] b { color: var(--bg); }
+/* Spots left under each day: small, gray, calm (no red, no badge). Full days grey out and can't be tapped. */
+.v2-day { min-height: 58px; height: auto; padding: 6px 0; }
+.v2-day small.v2-day-left { min-height: 2.3em; font-size: 9px; line-height: 1.15; text-align: center; color: var(--muted); font-weight: 500; }
+.v2-day[aria-pressed="true"] small.v2-day-left { color: var(--bg); }
+.v2-day-full { cursor: default; border-color: rgba(242, 242, 242, .1); }
+.v2-day-full span, .v2-day-full b, .v2-day-full small.v2-day-left { color: var(--quiet); }
 .v2-day-gap { border-style: dashed; border-color: rgba(242, 242, 242, .1); cursor: default; }
 .v2-day-gap span, .v2-day-gap b { color: rgba(242, 242, 242, .2); }
 
@@ -191,6 +201,16 @@ body.v2 {
   font-size: 14px; cursor: pointer;
 }
 .v2-time[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+/* The two fixed starts: big chips; a taken one stays visible but can't be tapped. */
+.v2-slots { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.v2-slots .v2-time { min-height: 64px; font-size: 17px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.v2-time small { font-size: 9px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.v2-time[aria-pressed="true"] small { color: var(--bg); }
+.v2-time:disabled { cursor: default; color: var(--quiet); border-style: dashed; }
+.v2-time:disabled span { text-decoration: line-through; }
+.v2-time:disabled small { color: var(--quiet); }
+.v2-fallback-link { margin-top: 14px; }
+.v2-held { margin: 0 0 8px; color: var(--cream); }
 .v2-skel { border-color: transparent; background: rgba(242, 242, 242, .07); animation: v2-pulse 1.2s ease-in-out infinite; }
 .v2-skel-time { min-height: var(--tap); border-radius: var(--r); }
 [data-at="error"] .v2-skel { animation: none; }
@@ -250,7 +270,6 @@ body.v2 {
 .v2-kicker { display: block; font-size: 9px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--cream); }
 .v2-share .v2-quiet { display: block; margin-top: 10px; font-size: 12px; text-align: center; }
 .v2-chair { display: block; width: auto; height: 190px; margin: 4px auto 0; pointer-events: none; }
-.v2-copied { margin: 6px 0 0; font-size: 14px; color: var(--ink); }
 .v2-done .v2-dm { margin-top: 0; text-align: center; }
 
 /* ---------- the 3-step strip ---------- */
@@ -282,8 +301,16 @@ body.v2 {
 .v2 .sheet-close svg { width: 20px; height: 20px; }
 .v2 .sheet-title { font-size: 22px; padding-right: 40px; }
 .v2 .sheet-tag { margin: 6px 0 0; font-size: 13px; font-weight: 600; color: var(--cream); }
+.v2 .sheet-note { margin: 14px 0 0; font-size: 13px; text-align: center; color: var(--muted); }
 .v2 .sheet-perk { margin: 8px 0 16px; font-size: 13px; color: var(--muted); }
 .v2 .sheet-form { margin-top: 22px; }
+.v2 .field-plain > span { font-size: 13px; letter-spacing: 0; text-transform: none; color: var(--ink); }
+/* Share my card: the clearest thing on the pop-up (Corey, Dec 5). */
+.v2-btn-share { min-height: 58px; padding: 10px 18px; background: var(--red); border-color: var(--red); color: #fff;
+  font-size: 17px; font-weight: 600; line-height: 1.25; letter-spacing: .06em; text-align: center; }
+/* The card's Book a cut matches the Share button's red. */
+.v2-card .v2-btn-primary { background: var(--red); border-color: var(--red); color: #fff; }
+.v2-btn-share:active { filter: brightness(.9); }
 .v2 .sheet-later {
   display: block; width: 100%; min-height: var(--tap); margin-top: 6px; background: none; border: 0;
   font-size: 13px; color: var(--muted); cursor: pointer;
@@ -302,3 +329,86 @@ body.v2 {
 }
 .v2 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .v2 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+
+/* ---------- BEFORE YOU BOOK (one-tap version), step 1 of booking ----------
+   The numbered strip: 4 lines land one at a time and each circle turns into a soft check.
+   "Sounds good" confirms all 4: the checks and the rail fill cream, the button goes quiet. */
+html:not(.paid) [data-paid="on"], html.paid [data-paid="off"] { display: none !important; }
+.v2-bar { gap: 12px; }
+.v2-topline { margin: 0; font-size: 11px; font-weight: 600; letter-spacing: .02em; color: var(--muted); }
+.v2-check { margin: 0 0 16px; }
+.v2-check > .v2-label { margin: 0 0 8px; }
+.v2-strip { list-style: none; margin: 0; padding: 4px 14px; border: 1px solid var(--rule); border-radius: var(--r); }
+.v2-strip li { position: relative; display: flex; align-items: flex-start; gap: 12px; min-height: var(--tap); padding: 12px 0; }
+.v2-strip li + li::before, .v2-strip li:not(:last-child)::after {
+  content: ""; position: absolute; left: 11px; width: 2px; background: var(--rule); transition: background .3s;
+}
+.v2-strip li + li::before { top: 0; height: 12px; }
+.v2-strip li:not(:last-child)::after { top: 36px; bottom: 0; }
+.v2-strip i {
+  flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+  border: 1.5px solid var(--quiet); font: 600 11px/1 "DM Sans", system-ui, sans-serif; font-style: normal; color: var(--muted);
+  background: var(--bg); position: relative; z-index: 1;
+}
+/* The soft check sits over the number. */
+.v2-strip i::after {
+  content: "✓"; position: absolute; inset: -1.5px; display: grid; place-items: center; border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--cream) 55%, transparent); background: var(--bg);
+  font-size: 13px; font-weight: 700; color: var(--cream); transition: background .3s, color .3s, border-color .3s;
+}
+.v2-strip span { padding-top: 2px; font-size: 15px; line-height: 1.35; color: var(--ink); }
+.v2-strip b { font-weight: 600; }
+.v2-ok .v2-strip i::after { background: var(--cream); border-color: var(--cream); color: var(--bg); }
+.v2-ok .v2-strip li + li::before, .v2-ok .v2-strip li:not(:last-child)::after { background: var(--cream); }
+.v2-gotit {
+  display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: var(--tap); margin: 10px 0 0;
+  padding: 0 16px; border: 1px solid var(--ink); border-radius: var(--r); background: transparent; color: var(--ink);
+  font: 600 15px/1 "DM Sans", system-ui, sans-serif; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: color .3s, border-color .3s;
+}
+.v2-gotit[aria-pressed="true"] { border-color: var(--rule); color: var(--cream); }
+.v2-gotit[aria-pressed="true"]::before { content: "✓"; font-weight: 700; }
+.v2-gotit:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+/* The landing: calm, ease-out, no bounce. Each line ~0.5s after the one before. */
+.v2-strip li:nth-child(1) { --d: .2s; } .v2-strip li:nth-child(2) { --d: .7s; }
+.v2-strip li:nth-child(3) { --d: 1.2s; } .v2-strip li:nth-child(4) { --d: 1.7s; }
+@keyframes v2-land { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes v2-tick { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
+.v2-anim .v2-strip li { animation: v2-land .45s cubic-bezier(.2, .7, .3, 1) var(--d) both; }
+.v2-anim .v2-strip li i::after { animation: v2-tick .3s ease-out calc(var(--d) + .3s) both; }
+.v2-anim .v2-gotit, .v2-anim .v2-check-note { animation: v2-land .45s cubic-bezier(.2, .7, .3, 1) 2.3s both; }
+@media (prefers-reduced-motion: reduce) {
+  .v2-anim .v2-strip li, .v2-anim .v2-strip li i::after, .v2-anim .v2-gotit, .v2-anim .v2-check-note { animation: none; }
+  .v2-strip li::before, .v2-strip li::after, .v2-strip i::after, .v2-gotit { transition: none; }
+}
+.v2 .field .v2-sub { display: block; margin-top: 6px; font-size: 12px; color: var(--muted); }
+.v2-req { margin-left: 6px; font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--cream); }
+/* Locked Next on step 1: looks like the disabled button, still takes a tap to point at the gap. */
+.v2-btn-next.v2-locked { color: var(--quiet); border-color: var(--rule); }
+.v2-btn-primary.v2-locked { opacity: .45; }   /* looks like the disabled button, still takes a tap */
+.v2-gap { outline: 2px solid #e0a530; outline-offset: 4px; border-radius: 10px; }
+.v2 .field input.v2-gap { outline-offset: 0; border-color: #e0a530; }
+.v2-hint { margin: 8px 0 0; text-align: center; font-size: 13px; font-weight: 600; color: #e0a530; }
+.v2-notfit { margin: 8px 0 0; text-align: center; font-size: 13px; color: var(--muted); }
+.v2-notfit a { color: var(--ink); }
+/* City first (Dec 2): the city chips, the hint under them, the duration note, + Beard and the line under the times. */
+.v2 .v2-price-line { margin: 6px 0 0; font-size: 13px; }   /* "$65 cut, +$10 beard. Cash." (Paid mode) */
+.v2-city-label { margin-top: 18px; }
+.v2-cities { margin-top: 10px; }
+.v2 .v2-sub { display: block; margin: 10px 0 0; font-size: 12px; line-height: 1.4; color: var(--muted); }
+.v2-check-note { margin: 10px 2px 0 !important; }
+.v2 .v2-beard { margin-top: 14px; align-self: flex-start; }
+/* Your address (optional), Add it later, Save my info (Corey, Dec 2 8:38 PM). */
+.v2-addr[hidden], .v2-addr-skipped[hidden] { display: none !important; }
+.v2 .v2-opt { color: var(--muted); }
+.v2-addr-later { display: inline-block; margin: -4px 0 6px; min-height: 44px; font-size: 14px; color: var(--cream); text-decoration: underline; text-underline-offset: 3px; }
+.v2-save { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; }
+.v2-save input { width: 20px; height: 20px; margin: 0; accent-color: var(--cream); }
+.v2 .v2-addr-skipped { margin: 0 0 6px; font-size: 13px; }
+.v2-addr-skipped .v2-link { color: var(--cream); text-decoration: underline; text-underline-offset: 3px; font-size: 13px; }
+.v2-beard-text { font-style: normal; }
+.v2-beard b { font-weight: 500; }
+.v2-limited a { color: var(--ink); }
+.v2-back-times { margin-top: 12px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+.v2-nowrap { white-space: nowrap; }

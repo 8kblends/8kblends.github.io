@@ -23,61 +23,50 @@
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/dm-sans-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/bodoni-moda-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/v2.css?v=049cc95f3b">
+<link rel="stylesheet" href="/assets/v2.css?v=01fb0a3acc">
 
 
 <title>Book a cut · 8kblends</title>
 <link rel="canonical" href="https://8kblends.github.io/book/">
 <link rel="manifest" href="/manifest.webmanifest">
 </head>
-<body class="v2 v2-book" data-at="name">
+<body class="v2 v2-book" data-at="city">
 <div class="v2-page">
   <header class="v2-bar">
+    <p class="v2-topline" data-copy="locked">House calls only · cash only · friends &amp; referrals</p>
     <img class="v2-logo-sm" src="/assets/logo-white.webp" width="990" height="593" alt="8kblends">
   </header>
-  <div class="v2-progress" data-progress data-copy="locked" data-step="name service where loading open empty request error">
-    <p class="v2-progress-text"><span data-progress-name>Name</span><span data-progress-count>Step 1 of 4</span></p>
+  <div class="v2-progress" data-progress data-copy="locked" data-step="city loading open empty request error closed check you">
+    <p class="v2-progress-text"><span data-progress-name>City</span><span data-progress-count>Step 1 of 4</span></p>
     <ol class="v2-progress-bar" aria-hidden="true"><li></li><li></li><li></li><li></li></ol>
   </div>
 
   <form class="v2-main book-form" data-book-form novalidate>
-    <fieldset class="v2-group v2-you" data-step="name">
+    <!-- City first (Corey, Dec 2). No times until a city is picked; Somewhere else goes to Request a time.
+         The street address is asked (optional) on step 4. -->
+    <fieldset class="v2-group" data-step="city">
       <legend class="v2-hook">Let's get you in the chair</legend>
-      <label class="field"><span>First name</span><input name="first" autocomplete="given-name" maxlength="30"></label>
-      <label class="field" data-handle-field><span>@handle</span><input name="handle" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40" placeholder="@"></label>
-      <label class="field" data-phone-field hidden><span>Phone</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20"></label>
-      <button class="v2-link v2-swap" type="button" data-swap>No Instagram? I can text you instead</button>
-    </fieldset>
-
-    <fieldset class="v2-group" data-services data-step="service">
-      <legend class="v2-label">Service</legend>
-      <div class="v2-chips">
-          <label class="chip"><input type="checkbox" name="service" value="haircut"><span>Haircut<small data-why></small></span></label>
-          <label class="chip"><input type="checkbox" name="service" value="beard"><span>Beard trim<small data-why></small></span></label>
-          <label class="chip"><input type="checkbox" name="service" value="lineup"><span>Lineup<small data-why></small></span></label>
-          <label class="chip"><input type="checkbox" name="service" value="full"><span>Full package<small data-why></small></span></label>
+      <!-- Prices: Paid mode only. book.js fills the line from its HAIRCUT_CASH and BEARD_CASH numbers. -->
+      <p class="v2-sub v2-price-line" data-paid="on" data-price-line hidden></p>
+      <p class="v2-label v2-city-label">Your city</p>
+      <div class="v2-chips v2-cities" data-cities data-copy="locked">
+        <label class="chip"><input type="radio" name="city" value="Antioch"><span>Antioch</span></label>
+        <label class="chip"><input type="radio" name="city" value="Pittsburg"><span>Pittsburg</span></label>
+        <label class="chip"><input type="radio" name="city" value="Brentwood"><span>Brentwood</span></label>
+        <label class="chip"><input type="radio" name="city" value="Oakley"><span>Oakley</span></label>
+        <label class="chip"><input type="radio" name="city" value="Discovery Bay"><span>Discovery Bay</span></label>
+        <label class="chip"><input type="radio" name="city" value="Concord"><span>Concord</span></label>
+        <label class="chip"><input type="radio" name="city" value="Pleasant Hill"><span>Pleasant Hill</span></label>
+        <label class="chip"><input type="radio" name="city" value="Walnut Creek"><span>Walnut Creek</span></label>
+        <label class="chip"><input type="radio" name="city" value="Martinez"><span>Martinez</span></label>
+        <label class="chip"><input type="radio" name="city" value="else"><span>Somewhere else</span></label>
       </div>
-      <p class="v2-note" data-service-note aria-live="polite"></p>
-    </fieldset>
-
-    <fieldset class="v2-group v2-you" data-step="where">
-      <legend class="v2-label">Where I'm coming</legend>
-      <label class="field"><span>Street address</span><input name="address" autocomplete="street-address" maxlength="120"></label>
-      <label class="field"><span>City</span><select name="city" data-city-select hidden></select><input name="city_text" data-city-text autocomplete="address-level2" maxlength="40"></label>
-      <div class="v2-chips v2-setup" role="group" aria-label="Setup spot">
-        <label class="chip"><input type="radio" name="setup" value="Backyard"><span>Backyard</span></label>
-        <label class="chip"><input type="radio" name="setup" value="Indoors"><span>Indoors</span></label>
-        <label class="chip"><input type="radio" name="setup" value="Garage"><span>Garage</span></label>
-        <label class="chip"><input type="radio" name="setup" value="Not sure yet"><span>Not sure yet</span></label>
-      </div>
-      <p class="v2-quiet">All I need is space and an outlet nearby.</p>
-      <label class="field"><span>Parking or gate notes</span><input name="notes" maxlength="200" placeholder="Optional"></label>
-      <label class="field"><span>Who sent you?</span><input name="ref" maxlength="30" placeholder="Optional"></label>
+      <p class="v2-sub v2-city-sub" data-copy="locked">Just your city for <span class="v2-nowrap">now. - Ty</span></p>
     </fieldset>
 
     <fieldset class="v2-group" data-step="loading open empty request error">
       <legend class="v2-label">Day</legend>
-      <p class="v2-hours" data-copy="locked">Tue–Fri · 3–7 PM</p>
+      <p class="v2-hours" data-copy="locked">Tue–Fri · 4:30–9 PM</p>
       <div class="v2-days">
         <button class="v2-chev" type="button" data-week="-1" aria-label="Earlier week" disabled>‹</button>
         <div class="v2-day-grid" data-day-grid>
@@ -89,10 +78,13 @@
 
     <div class="v2-group" data-step="loading">
       <div class="v2-time-grid" aria-hidden="true">
-        <span class="v2-skel v2-skel-time"></span><span class="v2-skel v2-skel-time"></span><span class="v2-skel v2-skel-time"></span><span class="v2-skel v2-skel-time"></span>
+        <span class="v2-skel v2-skel-time"></span><span class="v2-skel v2-skel-time"></span>
       </div>
       <p class="v2-note" role="status">Loading open times…</p>
     </div>
+
+    <!-- v4: Ty turned off "Taking new clients". New people get this instead of the times; regulars still book. -->
+    <p class="v2-say v2-closed" data-step="closed" data-copy="locked">My book's full right now. <a href="https://ig.me/m/8kblends" data-count="book-full-dm">DM me</a>. - Ty</p>
 
     <div class="v2-group" data-step="error">
       <p class="v2-say">Couldn't load times</p>
@@ -104,42 +96,86 @@
 
     <fieldset class="v2-group" data-step="open">
       <legend class="v2-label" data-times-label>Open</legend>
-      <div class="v2-time-grid" data-time-row></div>
-      <p class="v2-quiet">None of these work? <button class="v2-link" type="button" data-request>Request a time</button>.</p>
+      <div class="v2-time-grid v2-slots" data-time-row></div>
+    </fieldset>
+    <p class="v2-say" data-step="empty" data-empty-why data-copy="locked">Nothing open this day.</p>
+    <!-- Corey's line under the times (Dec 2); Request a time stays reachable as a small link under it. -->
+    <p class="v2-quiet v2-limited" data-step="open empty" data-copy="locked">Appointment times are limited. If a time isn't shown here, it's taken. <a href="https://ig.me/m/8kblends" data-count="book-times-dm">DM me</a> with any questions. - Ty</p>
+    <p class="v2-quiet v2-fallback-link" data-step="open empty"><button class="v2-link" type="button" data-request>Request a time</button></p>
+
+    <fieldset class="v2-group" data-step="request">
+      <legend class="v2-label">Window</legend>
+      <p class="v2-say" data-copy="locked">Request a time in my hours and I'll find you a spot.</p>
+      <label class="field" data-else-field hidden><span>Your city</span><input name="city_text" data-city-text autocomplete="address-level2" maxlength="40"></label>
+      <div class="v2-chips" data-copy="locked">
+        <label class="chip"><input type="radio" name="window" value="4:30–6:30 PM"><span>4:30–6:30 PM</span></label>
+        <label class="chip"><input type="radio" name="window" value="6:30–8:30 PM"><span>6:30–8:30 PM</span></label>
+      </div>
+      <button class="v2-link v2-back-times" type="button" data-times-back>See open times</button>
     </fieldset>
 
-    <fieldset class="v2-group" data-step="empty request">
-      <legend class="v2-label">Window</legend>
-      <p class="v2-say" data-copy="locked"><span data-step="empty">Nothing open this day. </span>Request a time in my hours and I'll find you a spot.</p>
-      <div class="v2-chips" data-copy="locked">
-        <label class="chip"><input type="radio" name="window" value="3–5 PM"><span>3–5 PM</span></label>
-        <label class="chip"><input type="radio" name="window" value="5–7 PM"><span>5–7 PM</span></label>
+    <!-- BEFORE YOU BOOK (one-tap version, Corey picked A). The 4 lines land one at a time (~0.5s apart), each
+         getting a soft check; then one "Sounds good" button confirms all 4. They land the first time this step
+         opens; with reduced motion, everything shows at once. The tap is never saved. -->
+    <fieldset class="v2-group" data-step="check">
+      <div class="v2-check v2-anim" role="group" aria-labelledby="before-book" data-check data-copy="locked">
+        <p class="v2-label" id="before-book">Before you book</p>
+        <ol class="v2-strip">
+          <li><i aria-hidden="true">1</i><span>This is a house call. Ty cuts my hair at my place.</span></li>
+          <li><i aria-hidden="true">2</i><span>I'll pay <b data-paid="on" data-cash-amount hidden></b>cash when Ty gets here.</span></li>
+          <li><i aria-hidden="true">3</i><span>I have room for a chair and a plug nearby.</span></li>
+          <li><i aria-hidden="true">4</i><span>I'll be home on time, or text Ty early if plans change.</span></li>
+        </ol>
+        <p class="v2-sub v2-check-note">Haircuts run about 90 min, up to 2 hrs. - Ty</p>
+        <button class="v2-gotit" type="button" data-gotit aria-pressed="false"><span data-gotit-label>Sounds good</span></button>
       </div>
-      <p class="v2-quiet"><a href="https://ig.me/m/8kblends" data-count="book-empty-dm">DM me</a></p>
+    </fieldset>
+
+    <fieldset class="v2-group v2-you" data-step="you">
+      <legend class="visually-hidden">Your info</legend>
+      <label class="field" data-ref-field><span>Who sent you? <em class="v2-req">Required</em></span><input name="ref" maxlength="30" autocomplete="off" placeholder="Friend or @handle" required aria-required="true" aria-describedby="ref-sub"><small class="v2-sub" id="ref-sub">Helps me say thanks.</small></label>
+      <label class="field"><span>First name</span><input name="first" autocomplete="given-name" maxlength="30"></label>
+      <label class="field" data-handle-field><span>@handle</span><input name="handle" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40" placeholder="@"></label>
+      <label class="field" data-phone-field hidden><span>Phone</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20"></label>
+      <button class="v2-link v2-swap" type="button" data-swap>No Instagram? I can text you instead</button>
+      <!-- Address, optional (Corey, Dec 2 8:38 PM): street only, the city is picked on step 1. One tap skips it; Ty's
+           confirmation then carries the address link. Corey's copy, locked. -->
+      <div class="v2-addr" data-addr data-copy="locked">
+        <label class="field" data-addr-field><span>Your address <em class="v2-req v2-opt">Optional</em></span><input name="address" autocomplete="street-address" maxlength="120" placeholder="Street address" aria-describedby="addr-sub"><small class="v2-sub" id="addr-sub">Helps me find you. Only I see it. - Ty</small></label>
+        <button class="v2-link v2-addr-later" type="button" data-addr-later>Add it later</button>
+        <label class="v2-save"><input type="checkbox" name="save" data-save-info><span>Save my info for next time</span></label>
+      </div>
+      <p class="v2-sub v2-addr-skipped" data-addr-skipped data-copy="locked" hidden>No problem. I'll send you a link. - Ty <button class="v2-link" type="button" data-addr-now>Add it now</button></p>
+      <!-- A haircut is the default; the toggle adds the beard (its price shows in Paid mode only). -->
+      <label class="chip v2-beard"><input type="checkbox" name="beard" data-beard><span><em class="v2-beard-text">+ Beard<b data-paid="on" data-beard-price hidden></b></em></span></label>
     </fieldset>
 
     <p class="v2-error" data-error aria-live="polite"></p>
 
-    <div class="v2-foot" data-step="name service where loading open empty request error">
+    <div class="v2-foot" data-step="city loading open empty request error closed check you">
       <p class="v2-cash">Cash when I get there. I come to you.</p>
       <img class="v2-mascot v2-mascot-sm" src="/assets/ready-to-cut.webp" width="385" height="851" alt="">
     </div>
-    <div class="v2-dock" data-step="name service where loading open empty request error">
-      <button class="v2-btn v2-btn-next" type="button" data-next data-step="name service where" disabled>Next</button>
-      <button class="v2-btn v2-btn-primary" type="submit" data-book data-step="loading open error" disabled>Book this cut</button>
-      <button class="v2-btn v2-btn-primary" type="button" data-request-send data-step="empty request" data-copy="locked" disabled>Request this time</button>
+    <div class="v2-dock" data-step="city loading open empty request error closed check you">
+      <button class="v2-btn v2-btn-next" type="button" data-next data-step="city loading open empty request error check" disabled>Next</button>
+      <button class="v2-btn v2-btn-primary" type="submit" data-book data-step="you" disabled>Book this cut</button>
+      <button class="v2-btn v2-btn-primary" type="button" data-request-send data-step="you" data-copy="locked" disabled>Request this time</button>
+      <a class="v2-btn v2-btn-line v2-fallback" href="https://ig.me/m/8kblends" data-request-dm data-step="you" data-count="book-request-dm" hidden>DM me</a>
+      <p class="v2-hint" data-check-hint role="status" data-copy="locked" hidden>Tap Sounds good and tell me who sent you.</p>
+      <p class="v2-notfit" data-step="city loading open empty request check you" data-copy="locked">Not a fit? No stress, <a href="https://ig.me/m/8kblends" data-count="book-notfit-dm">DM me</a> and we'll figure it out. - Ty</p>
       <a class="v2-backlink" href="/" data-back>Back</a>
     </div>
 
     <section class="v2-done" data-step="booked">
-      <h2 class="v2-title">You're booked</h2>
+      <h2 class="v2-title" data-copy="locked">Waiting for Ty to confirm</h2>
       <div class="v2-appt">
+        <p class="v2-kicker v2-held">Time held</p>
         <p class="v2-appt-what" data-appt-what></p>
         <p class="v2-appt-when" data-appt-when></p>
         <p class="v2-appt-where" data-appt-where></p>
-        <p class="v2-appt-note">I'll bring everything. See you then. Cash when I get there.</p>
+        <!-- Corey's wording (Dec 2): "message" fits both Instagram and text clients. -->
+        <p class="v2-appt-note" data-copy="locked">Your spot's held. I'll message you by 9 tonight to lock it in. - Ty</p>
       </div>
-      <a class="v2-btn v2-btn-line" href="#" data-ics download="8kblends.ics" data-count="book-calendar">Add to calendar</a>
       <a class="v2-row" href="https://www.instagram.com/8kblends/" data-count="book-follow"><span>Follow @8kblends</span><svg class="v2-chev-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
       <button class="v2-share" type="button" data-open-sheet="friend-sheet" data-count="book-friend" data-copy="locked">
         <span class="v2-kicker">Send a friend · $10 off each</span>
@@ -156,15 +192,13 @@
     </section>
 
     <section class="v2-done" data-step="sent">
-      <h2 class="v2-title">Almost done</h2>
+      <h2 class="v2-title">Sent to Ty</h2>
       <div class="v2-appt">
         <p class="v2-appt-what" data-sent-what></p>
         <p class="v2-appt-when" data-sent-when></p>
         <p class="v2-appt-where" data-sent-where></p>
-        <p class="v2-appt-note" data-copy="locked">I'll DM you when I find a spot. Nothing goes out automatically.</p>
+        <p class="v2-appt-note" data-copy="locked">I'll DM you when I find a spot.</p>
       </div>
-      <p class="v2-copied">Your request is copied. Paste it in my DMs to send it.</p>
-      <a class="v2-btn v2-btn-line" href="https://ig.me/m/8kblends" data-count="book-sent-dm" data-copy="locked">DM me on Instagram</a>
       <a class="v2-btn v2-btn-line" href="/">Back to card</a>
     </section>
 
@@ -185,20 +219,24 @@
     <li><span class="steps3-n">3</span><span class="steps3-l">You get<br>$10 off</span></li>
   </ol>
 
+  <!-- Every 2nd friend: half off the sender's next visit. One name, one share (Corey, Dec 5 3:00 PM). Corey's words, locked. -->
+  <p class="sheet-note" data-copy="locked">One friend per share. When 2 friends get a cut, your next one's half off. - Ty</p>
   <form class="sheet-form" data-friend-form>
-    <label class="field">
-      <span>Your name</span>
-      <input name="name" autocomplete="given-name" maxlength="24" required>
+    <label class="field field-plain" data-copy="locked">
+      <span>Your name (so I know it's from you)</span>
+      <input name="name" autocomplete="given-name" maxlength="24" placeholder="e.g. Jay" required>
     </label>
-    <button class="v2-btn v2-btn-primary" type="submit">Share my card</button>
+    <!-- Corey's words, locked (Dec 5 3:09 PM). After the first share goes through, friend.js swaps in
+         "Send to a second friend for half off your next cut" (same link, name kept) and keeps it after that. -->
+    <button class="v2-btn v2-btn-share" type="submit" data-share-label data-copy="locked">Share to a friend for $10 off</button>
   </form>
   <form method="dialog"><button class="sheet-later">Maybe later</button></form>
 </dialog>
 
 <script type="application/json" id="site-config">{"site": "https://8kblends.github.io", "company": "Ty The Barber", "nickname": "Ty", "dm": "https://ig.me/m/8kblends", "endpoint": "https://script.google.com/macros/s/AKfycbwviMHjZOcUVLB2PJBwBjjKKElLPbeXS-Q68Xgtw4oMO0ocJk8Ds4v7jdi9OsdoQ2rn/exec", "share_text": "Fresh cuts at your place from Ty at 8kblends 💈 Book with my link:", "banner": "{name} sent you! Welcome.", "share_text_offer": "Fresh cuts at your place from Ty at 8kblends 💈 Book with my link and we both get {amount} off:", "banner_offer": "{name} sent you! {amount} off your first cut."}</script>
-<script src="/assets/card.js?v=049cc95f3b" defer></script>
-<script src="/assets/friend.js?v=049cc95f3b" defer></script>
-<script src="/assets/booking-rules.js?v=049cc95f3b" defer></script>
-<script src="/assets/book.js?v=049cc95f3b" defer></script>
+<script src="/assets/card.js?v=01fb0a3acc" defer></script>
+<script src="/assets/friend.js?v=01fb0a3acc" defer></script>
+<script src="/assets/booking-rules.js?v=01fb0a3acc" defer></script>
+<script src="/assets/book.js?v=01fb0a3acc" defer></script>
 </body>
 </html>

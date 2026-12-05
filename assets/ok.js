@@ -30,7 +30,9 @@
       esc(b.services + (b.total !== "" ? " · $" + b.total : "")) + "</span>";
     var ask = window.BookingRules.unsure(b.setup);
     $("[data-where]").textContent = [b.address, b.city].filter(Boolean).join(", ") + (ask ? "" : " · " + b.setup);
-    $("[data-where-row]").hidden = !live;
+    $("[data-where-row]").hidden = !live || !!b.needsAddress;   // the address form takes its place until it's in
+    $("[data-address-form]").hidden = !b.needsAddress;
+    $("[data-edit]").hidden = !!b.needsAddress;
     $("[data-spot]").hidden = !(live && ask);
     var note = $("[data-note]");
     var text = b.status === "Confirmed" && b.coming ? "You're all set ✓ See you then."
@@ -42,10 +44,25 @@
     $("[data-coming]").hidden = !(b.status === "Confirmed" && !b.coming);
     $("[data-cancel]").hidden = !live;
     var ics = $("[data-ics]");
-    ics.hidden = !live;
+    ics.hidden = b.status !== "Confirmed";   // no calendar file until Ty confirms
+    $("[data-prep]").textContent = b.prep || "";
+    $("[data-prep]").hidden = !b.prep || !!b.needsAddress;
     ics.href = calendarFile(b);
     show("booking");
   }
+
+  // v4: the address, and whether to save it for next time (unticked unless they tick it).
+  $("[data-address-form]").addEventListener("submit", function (event) {
+    event.preventDefault();
+    var f = this;
+    var street = f.elements.street.value.trim();
+    if (!street) return f.elements.street.focus();
+    card.send("ok-address", { b: ids.b, c: ids.c, address: street, save: f.elements.save.checked ? "1" : "0" }).then(function (r) {
+      if (!r || !r.ok) throw new Error("not saved");
+      render(r.booking);
+      card.toast("Got it ✓");
+    }).catch(function () { card.toast("That didn't send. Try again"); });
+  });
 
   function load(extra) {
     return card.ask(Object.assign({ a: "ok", b: ids.b, c: ids.c }, extra || {})).then(function (r) {
