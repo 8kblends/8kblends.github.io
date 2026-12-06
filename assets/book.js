@@ -25,7 +25,8 @@
   var WORK = [2, 3, 4, 5];                     // Tue–Fri (no Mondays)
   var DOW = ["TUE", "WED", "THU", "FRI"];
   var STARTS = ["4:30 PM", "6:30 PM"];         // the only times a friend can book (the script sends just these)
-  // BEFORE YOU BOOK line 2 and the + Beard toggle (Paid mode only): a $65 haircut, $75 with the beard.
+  // The city step's price line and the + Beard toggle (Paid mode only): a $65 haircut, $75 with the beard,
+  // travel included in every city (Corey, Dec 5 4:24 PM: one all-in price).
   var HAIRCUT_CASH = 65;
   var BEARD_CASH = 10;
   function cashAmount() { return "$" + (HAIRCUT_CASH + (beard() ? BEARD_CASH : 0)); }
@@ -516,7 +517,8 @@
     form.querySelectorAll("[data-cash-amount]").forEach(function (el) { el.textContent = cashAmount() + " "; el.hidden = false; });
     form.querySelectorAll("[data-beard-price]").forEach(function (el) { el.textContent = " $" + BEARD_CASH; el.hidden = false; });
     form.querySelectorAll("[data-price-line]").forEach(function (el) {
-      el.textContent = "$" + HAIRCUT_CASH + " cut, +$" + BEARD_CASH + " beard. Cash."; el.hidden = false;
+      el.textContent = "$" + HAIRCUT_CASH + " cut · $" + (HAIRCUT_CASH + BEARD_CASH) + " cut + beard · Cash · Travel included in all 9 cities.";
+      el.hidden = false;
     });
   }
   gotit.addEventListener("click", function () { setGotIt(!gotIt()); ready(); });
