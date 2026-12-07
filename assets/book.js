@@ -1,6 +1,6 @@
 // Booking in 4 steps, city first (Corey, Dec 2): 1 City, 2 Day and time (a Tue–Fri day and one of the two fixed
 // starts, 4:30 or 6:30 PM, when Ty's calendar has it open; a taken one shows but can't be tapped), 3 Before you
-// book (one tap, "Sounds good"), 4 Your info (name, contact, address, + Beard, then an optional Who sent you?). Book this cut holds the time
+// book (one tap, "I agree"), 4 Your info (name, contact, address, + Beard, then an optional Who sent you?). Book this cut holds the time
 // and alerts Ty (type=booking); the friend then waits for Ty to confirm. A haircut is the default; the toggle adds
 // the beard. The street address is optional on step 4 ("Add it later" skips it in one tap; Ty's confirmation then
 // asks for it), with an unticked "Save my info for next time". "Request a time" (a small link under
@@ -38,7 +38,7 @@
   var dmLink = form.querySelector("[data-request-dm]");
   var dmNote = "";
   var state = { day: null, time: null, cfg: null, phone: false, view: "city", step: 0, times: "loading", done: "",
-                weeks: [], week: 0, request: false, landed: false, saved: "", returning: false, addrLater: false };
+                weeks: [], week: 0, request: false, filling: false, saved: "", returning: false, addrLater: false };
 
   // ---------- views ----------
   // show(view) records where the times are (or that we're done); paint() shows the current step, or on step 2
@@ -70,21 +70,29 @@
     bar.querySelector("[data-progress-name]").textContent = STEP_NAMES[state.step];
     bar.querySelector("[data-progress-count]").textContent = "Step " + (state.step + 1) + " of 4";
     bar.querySelectorAll("li").forEach(function (li, i) { li.className = i <= state.step ? "on" : ""; });
-    // BEFORE YOU BOOK lands once, the first time step 3 opens; after that it shows still (no replay on Back).
-    if (view === "check" && !state.landed) {
-      state.landed = true;
-      setTimeout(function () { check.classList.remove("v2-anim"); }, 3200);
-    }
     ready();
   }
 
   // ---------- steps ----------
   function gotIt() { return gotit.getAttribute("aria-pressed") === "true"; }
   // One tap confirms all 4 lines; a second tap takes it back (it's a toggle, aria-pressed).
+  // I agree (Corey, Dec 7): the 4 checks fill one after another (v2.css: FILL_MS each, STAGGER_MS apart, in the
+  // Book this cut red); only when the last one is done does Next turn solid and take focus. Reduced motion: instant.
+  var FILL_MS = 420, STAGGER_MS = 380, fillTimer = null;
+  function reduced() { return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); }
   function setGotIt(on) {
+    clearTimeout(fillTimer);
     gotit.setAttribute("aria-pressed", String(on));
-    gotit.querySelector("[data-gotit-label]").textContent = "Sounds good";   // after the tap the CSS adds the ✓: "✓ Sounds good"
+    gotit.querySelector("[data-gotit-label]").textContent = "I agree";   // after the tap the CSS adds the ✓: "✓ I agree"
     check.classList.toggle("v2-ok", on);
+    state.filling = on && !reduced();
+    if (!on) return;
+    var filled = function () {
+      state.filling = false;
+      ready();
+      if (state.step === 2 && gotIt()) nextBtn.focus();
+    };
+    if (state.filling) fillTimer = setTimeout(filled, 3 * STAGGER_MS + FILL_MS + 60); else filled();   // 1,620ms: just after the last fill ends
   }
   function cityPick() {
     var c = form.querySelector('input[name="city"]:checked');
@@ -98,7 +106,7 @@
   }
   function beard() { return !!beardBox.checked; }
   function services() { return beard() ? ["haircut", "beard"] : ["haircut"]; }
-  // The first thing still missing on the step, in page order. Step 3: Sounds good. Step 4: name, @handle (or phone).
+  // The first thing still missing on the step, in page order. Step 3: I agree. Step 4: name, Instagram (or phone).
   // Who sent you? is optional (Ty's test, Dec 6): it never locks Book this cut.
   function firstGap() {
     var y = you();
@@ -109,14 +117,13 @@
     return null;
   }
   function gapHint(gap) {
-    if (gap === gotit) return "Tap Sounds good to keep going.";
-    return state.phone ? "Add your name and phone." : "Add your name and @handle.";
+    if (gap === gotit) return "Tap I agree to keep going.";
+    return state.phone ? "Add your name and phone." : "Add your name and Instagram or phone.";
   }
   // Tapping a locked button: scroll to the first gap, outline it, one line under the button. No modal, no shake.
   function showGap() {
     var gap = firstGap();
     if (!gap) return;
-    check.classList.remove("v2-anim");   // an early tap shows the lines and the button straight away
     hint.textContent = gapHint(gap);
     hint.hidden = false;
     form.querySelectorAll(".v2-gap").forEach(function (g) { g.classList.remove("v2-gap"); });
@@ -130,7 +137,7 @@
       if (state.view === "request") return !!(state.day && windowPick() && city());
       return state.view === "open" && !!state.time;
     }
-    if (i === 2) return gotIt();
+    if (i === 2) return gotIt() && !state.filling;   // Next unlocks once the last check has filled
     return !firstGap();
   }
   function go(step) {
@@ -170,15 +177,17 @@
   // ---------- days: Tue–Fri only, a week at a time ----------
   function weekday(key) { return new Date(key + "T12:00:00Z").getUTCDay(); }
   function fixed(list) { return (list || []).filter(function (z) { return STARTS.indexOf(z.label) >= 0; }); }
-  // Spots left: only the open fixed starts are counted (never what's booked). A day that has Ty's hours but no
-  // open start left is Full and can't be tapped; a day with no hours at all (or paused) shows no line.
+  // Spots left (Corey, Dec 7): a line only when exactly 1 open start is left ("1 spot left"); 2 open shows no line.
+  // A day that has Ty's hours but no open start left is booked: crossed out in red and can't be tapped. A day with
+  // no hours at all (or paused) shows no line. Booked comes from the script's own `taken` list (no script change).
   function isFull(d) { return !d.slots.length && (d.status === "full" || d.taken.length > 0); }
-  function spotsLine(d) {
-    if (isFull(d)) return "Full";
-    if (!d.slots.length) return "";
-    return d.slots.length + (d.slots.length === 1 ? " spot left" : " spots left");
+  function spotsLine(d) { return d.slots.length === 1 ? "1 spot left" : ""; }
+  function dayAria(d) {
+    if (isFull(d)) return d.label + ", booked";
+    if (!d.slots.length) return d.label + ", nothing open";
+    return d.label + (d.slots.length === 1 ? ", 1 spot left" : ", open");
   }
-  // A time the script just turned down stays Taken here, even while the script's own list (cached up to a minute)
+  // A time the script just turned down stays booked here, even while the script's own list (cached up to a minute)
   // still shows it open. Without this the same time came back as open and the next tap bounced to step 2 again.
   var refused = {};
   function workDays(days) {
@@ -218,10 +227,11 @@
       b.className = "v2-day" + (d.slots.length ? "" : " v2-day-none") + (isFull(d) ? " v2-day-full" : "");
       b.setAttribute("data-key", d.key);
       b.setAttribute("aria-pressed", String(d.key === state.day));
-      b.setAttribute("aria-label", d.label + (left ? ", " + left.toLowerCase() : ", nothing open"));
+      b.setAttribute("aria-label", dayAria(d));
       b.disabled = isFull(d);
       b.innerHTML = "<span>" + esc(d.dow) + "</span><b>" + esc(d.date) + "</b>" +
-        (left ? '<small class="v2-day-left" data-spots aria-hidden="true">' + left.replace(" left", "<br>left") + "</small>" : "");   // same 2-line break on every day
+        (left ? '<small class="v2-day-left" data-spots aria-hidden="true">' + left.replace(" left", "<br>left") + "</small>" : "") +
+        (isFull(d) ? '<i class="v2-day-x" aria-hidden="true"></i>' : "");   // the red strike on a booked day
       b.addEventListener("click", function () { pickDay(d); });
       dayGrid.appendChild(b);
     });
@@ -245,7 +255,7 @@
       b.setAttribute("aria-pressed", String(b.getAttribute("data-key") === d.key));
     });
     timeRow.innerHTML = "";
-    // Both fixed starts in time order; a taken one stays visible but can't be tapped.
+    // Both fixed starts in time order; a booked one stays visible, crossed out in red, and can't be tapped.
     var all = d.slots.map(function (z) { return { z: z, open: true }; })
       .concat(d.taken.map(function (z) { return { z: z, open: false }; }))
       .sort(function (a, b) { return a.z.t - b.z.t; });
@@ -254,10 +264,10 @@
       var b = document.createElement("button");
       b.type = "button";
       b.className = "v2-time";
-      b.innerHTML = "<span>" + esc(z.label) + "</span>" + (x.open ? "" : "<small>Taken</small>");
+      b.innerHTML = "<span>" + esc(z.label) + "</span>";
       b.disabled = !x.open;
       b.setAttribute("aria-pressed", "false");
-      if (!x.open) { b.setAttribute("aria-label", z.label + ", taken"); timeRow.appendChild(b); return; }
+      if (!x.open) { b.setAttribute("aria-label", z.label + ", booked"); timeRow.appendChild(b); return; }
       b.addEventListener("click", function () {
         state.time = z.t;
         state.timeLabel = z.label;
@@ -307,17 +317,28 @@
   });
 
   // ---------- you ----------
-  var swap = form.querySelector("[data-swap]");
+  // How should I reach you? Instagram | Text (contact A, Dec 7): the same Instagram-or-phone swap as before.
+  var reach = form.querySelectorAll("[data-reach]");
   function usePhone(on) {
     state.phone = on;
     form.querySelector("[data-handle-field]").hidden = on;
     form.querySelector("[data-phone-field]").hidden = !on;
-    swap.textContent = on ? "Have Instagram? I'll DM you instead" : "No Instagram? I can text you instead";
+    reach.forEach(function (b) { b.setAttribute("aria-checked", String((b.getAttribute("data-reach") === "text") === on)); });
   }
-  swap.addEventListener("click", function () {
-    usePhone(!state.phone);
-    (state.phone ? form.elements.phone : form.elements.handle).focus();
-    ready();
+  reach.forEach(function (b) {
+    b.addEventListener("click", function () {
+      usePhone(b.getAttribute("data-reach") === "text");
+      (state.phone ? form.elements.phone : form.elements.handle).focus();
+      ready();
+    });
+    // Arrow keys move between the two, like any radio group.
+    b.addEventListener("keydown", function (event) {
+      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].indexOf(event.key) < 0) return;
+      event.preventDefault();
+      var other = reach[reach[0] === b ? 1 : 0];
+      other.click();
+      other.focus();
+    });
   });
   function you() {
     return {
@@ -362,12 +383,14 @@
     var nextLocked = state.step === 2 && !stepDone(2);
     nextBtn.disabled = state.step > 2 || (state.step !== 2 && !stepDone(state.step));
     lock(nextBtn, nextLocked);
+    nextBtn.classList.toggle("v2-ready", state.step === 2 && stepDone(2));   // solid, like Book this cut
     var sendLocked = state.step === 3 && !stepDone(3);
     lock(bookBtn, sendLocked);
     lock(requestBtn, sendLocked);
     bookBtn.disabled = sending || state.step !== 3 || state.request || !state.time;
     requestBtn.disabled = sending || state.step !== 3 || !state.request || !(state.day && windowPick());
     if (!nextLocked && !sendLocked) hint.hidden = true;
+    if (state.step === 2 && gotIt()) hint.hidden = true;   // tapped: the hint goes while the checks fill
     form.querySelectorAll(".v2-gap").forEach(function (g) {
       if (g === gotit ? gotIt() : !!g.value.trim()) g.classList.remove("v2-gap");
     });
@@ -493,7 +516,7 @@
   }
   function remember(f) {
     try {
-      // Name, contact, city and Who sent you? come back next time. The Sounds good tap and the address never do.
+      // Name, contact, city and Who sent you? come back next time. The I agree tap and the address never do.
       localStorage.setItem("booker", JSON.stringify({ first: f.first, handle: f.handle, phone: f.phone,
         city: f.city, ref: f.ref, viaPhone: state.phone }));
       if (f.handle) localStorage.setItem("bookedHandle", f.handle);
@@ -508,7 +531,7 @@
     state.returning = true;
     if (!form.elements.ref.value && b.ref) form.elements.ref.value = b.ref;
     form.elements.first.value = b.first || "";
-    form.elements.handle.value = b.handle ? "@" + b.handle : "";
+    form.elements.handle.value = b.handle || "";   // the @ is fixed in the field
     form.elements.phone.value = b.phone ? rules.showPhone(b.phone) : "";
     var chip = b.city && form.querySelector('input[name="city"][value="' + String(b.city).replace(/["\\]/g, "") + '"]');
     if (chip) chip.checked = true;
@@ -526,10 +549,10 @@
     });
   }
   gotit.addEventListener("click", function () { setGotIt(!gotIt()); ready(); });
-  // Sounds good starts untapped, even when the browser brings the page back from its cache.
+  // I agree starts untapped, even when the browser brings the page back from its cache.
   function clearTicks() { setGotIt(false); ready(); }
   clearTicks();
-  // Back from the cache (say after DM me): Sounds good is untapped again, so step 3 comes back with the hint.
+  // Back from the cache (say after DM me): I agree is untapped again, so step 3 comes back with the hint.
   window.addEventListener("pageshow", function (event) {
     if (!event.persisted || state.done) return;
     clearTicks();
@@ -543,7 +566,7 @@
       state.returning = true;
       form.elements.first.value = r.first || "";
       usePhone(!r.handle && !!r.phone);
-      form.elements.handle.value = r.handle ? "@" + r.handle : "";
+      form.elements.handle.value = r.handle || "";
       form.elements.phone.value = r.phone ? rules.showPhone(r.phone) : "";
       var chip = r.city && form.querySelector('input[name="city"][value="' + String(r.city).replace(/["\\]/g, "") + '"]');
       if (chip) { chip.checked = true; state.request = false; }

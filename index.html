@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/dm-sans-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/bodoni-moda-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/v2.css?v=72694d9d23">
+<link rel="stylesheet" href="/assets/v2.css?v=4534493ca9">
 
 
 <title>Ty The Barber · 8kblends</title>
@@ -86,22 +86,24 @@
     <li><span class="steps3-n">3</span><span class="steps3-l">You get<br>$10 off</span></li>
   </ol>
 
-  <!-- Every 2nd friend: half off the sender's next visit. One name, one share (Corey, Dec 5 3:00 PM). Corey's words, locked. -->
-  <p class="sheet-note" data-copy="locked">One friend per share. When 2 friends get a cut, your next one's half off. - Ty</p>
+  <!-- Corey's words, locked (Dec 7): both get $10 off once the friend's cut is confirmed. The 2nd-friend half off still
+       shows on the button after the first share (friend.js). -->
+  <p class="sheet-note" data-copy="locked">Send this to a friend. When their cut's confirmed, you both get $10 off your next one. - Ty</p>
   <form class="sheet-form" data-friend-form>
     <label class="field field-plain" data-copy="locked">
       <span>Your name (so I know it's from you)</span>
       <input name="name" autocomplete="given-name" maxlength="24" placeholder="e.g. Jay" required>
     </label>
-    <!-- Corey's words, locked (Dec 5 3:09 PM). After the first share goes through, friend.js swaps in
-         "Send to a second friend for half off your next cut" (same link, name kept) and keeps it after that. -->
-    <button class="v2-btn v2-btn-share" type="submit" data-share-label data-copy="locked">Share to a friend for $10 off</button>
+    <!-- Corey's words, locked (Dec 7: just "Share to a friend"; the $10 is in the tag, the steps and the note). After the
+         first share goes through, friend.js swaps in "Send to a second friend for half off your next cut" (same link,
+         name kept) and keeps it after that. -->
+    <button class="v2-btn v2-btn-share" type="submit" data-share-label data-copy="locked">Share to a friend</button>
   </form>
   <form method="dialog"><button class="sheet-later">Maybe later</button></form>
 </dialog>
 
 <script type="application/json" id="site-config">{"site": "https://8kblends.github.io", "company": "Ty The Barber", "nickname": "Ty", "dm": "https://ig.me/m/8kblends", "endpoint": "https://script.google.com/macros/s/AKfycbwviMHjZOcUVLB2PJBwBjjKKElLPbeXS-Q68Xgtw4oMO0ocJk8Ds4v7jdi9OsdoQ2rn/exec", "share_text": "Fresh cuts at your place from Ty at 8kblends 💈 Book with my link:", "banner": "{name} sent you! Welcome.", "share_text_offer": "Fresh cuts at your place from Ty at 8kblends 💈 Book with my link and we both get {amount} off:", "banner_offer": "{name} sent you! {amount} off your first cut."}</script>
-<script src="/assets/card.js?v=72694d9d23" defer></script>
-<script src="/assets/friend.js?v=72694d9d23" defer></script>
+<script src="/assets/card.js?v=4534493ca9" defer></script>
+<script src="/assets/friend.js?v=4534493ca9" defer></script>
 </body>
 </html>

@@ -186,11 +186,13 @@ body.v2 {
 .v2-day[aria-pressed="true"] span { color: var(--bg); }
 .v2-day-none b { color: var(--quiet); }
 .v2-day-none[aria-pressed="true"] b { color: var(--bg); }
-/* Spots left under each day: small, gray, calm (no red, no badge). Full days grey out and can't be tapped. */
+/* Spots left under a day: only "1 spot left", small and gray. A booked day dims, gets a red diagonal strike, can't be tapped. */
 .v2-day { min-height: 58px; height: auto; padding: 6px 0; }
 .v2-day small.v2-day-left { min-height: 2.3em; font-size: 9px; line-height: 1.15; text-align: center; color: var(--muted); font-weight: 500; }
 .v2-day[aria-pressed="true"] small.v2-day-left { color: var(--bg); }
-.v2-day-full { cursor: default; border-color: rgba(242, 242, 242, .1); }
+.v2-day-full { position: relative; overflow: hidden; cursor: default; border-color: rgba(242, 242, 242, .1); }
+.v2-day-x { position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(to top right, transparent calc(50% - 1px), var(--red) calc(50% - 1px), var(--red) calc(50% + 1px), transparent calc(50% + 1px)); }
 .v2-day-full span, .v2-day-full b, .v2-day-full small.v2-day-left { color: var(--quiet); }
 .v2-day-gap { border-style: dashed; border-color: rgba(242, 242, 242, .1); cursor: default; }
 .v2-day-gap span, .v2-day-gap b { color: rgba(242, 242, 242, .2); }
@@ -207,7 +209,7 @@ body.v2 {
 .v2-time small { font-size: 9px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 .v2-time[aria-pressed="true"] small { color: var(--bg); }
 .v2-time:disabled { cursor: default; color: var(--quiet); border-style: dashed; }
-.v2-time:disabled span { text-decoration: line-through; }
+.v2-time:disabled span { text-decoration: line-through; text-decoration-color: var(--red); text-decoration-thickness: 2px; }
 .v2-time:disabled small { color: var(--quiet); }
 .v2-fallback-link { margin-top: 14px; }
 .v2-held { margin: 0 0 8px; color: var(--cream); }
@@ -226,13 +228,31 @@ body.v2 {
 }
 .v2 .field input::placeholder { color: var(--quiet); }
 .v2 .field input:focus, .v2 .field select:focus { outline: none; border-color: var(--ink); }
-.v2-swap { margin: -4px 0 12px; font-size: 13px; color: var(--muted); }
+/* How should I reach you? (contact A, Dec 7): a heading, an Instagram | Text toggle (picked side in the Book this cut
+   red), then the field with a fixed @ and a small helper signed by Ty. */
+.v2-reach-h { margin: 6px 0 10px; font-size: 17px; font-weight: 600; line-height: 1.25; color: var(--ink); }
+.v2-seg { display: grid; grid-template-columns: 1fr 1fr; margin: 0 0 12px; border: 1px solid var(--rule); border-radius: var(--r); overflow: hidden; }
+.v2-seg button { min-height: var(--tap); border: 0; background: none; color: var(--muted); font: 600 14px/1 "DM Sans", system-ui, sans-serif;
+  letter-spacing: .02em; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.v2-seg button + button { border-left: 1px solid var(--rule); }
+.v2-seg button[aria-checked="true"] { background: var(--wine); color: var(--ink); }
+.v2-seg button:focus-visible { outline: 2px solid var(--cream); outline-offset: -2px; }
+.v2 .field > span.v2-prefix { position: relative; display: block; margin: 0; font-size: inherit; font-weight: inherit; letter-spacing: normal; text-transform: none; color: inherit; }
+.v2-prefix b { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 17px; font-weight: 500; color: var(--muted); pointer-events: none; }
+.v2 .field .v2-prefix input { padding-left: 34px; }
 .v2-setup { margin: 4px 0 0; }
 .v2-you .v2-quiet { margin: 8px 0 14px; }
 
 .v2-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-top: 18px; }
 .v2-cash { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
 .v2-mascot-sm { height: 120px; width: auto; margin: 0 -4px 0 0; }
+/* Tap Ty: "click me" + the character are one button that opens Send a friend (Dec 7). Quiet: small cream text, red arrow. */
+.v2-mascot-btn { display: flex; flex-direction: column; align-items: center; flex: none; min-width: 44px; min-height: 44px;
+  margin: 0 -4px 0 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.v2-mascot-btn .v2-mascot-sm { margin: 0; }
+.v2-clickme { margin-bottom: 2px; font-size: 11px; font-weight: 600; letter-spacing: .04em; color: var(--cream); white-space: nowrap; }
+.v2-clickme-arrow { color: var(--red); font-weight: 600; }
+.v2-mascot-btn:focus-visible { outline: 2px solid var(--cream); outline-offset: 2px; border-radius: var(--r); }
 /* The mascot line sits just above the dock on every step, so nothing jumps between steps. */
 .v2-book .v2-foot { margin-top: auto; padding-top: 18px; }
 
@@ -288,6 +308,21 @@ body.v2 {
 .v2-share .steps3-n { width: 20px; height: 20px; font-size: 10px; }
 .v2-share .steps3 li + li::before { top: 10px; right: calc(50% + 15px); width: calc(100% - 30px); }
 .v2-share .steps3-l { font-size: 11px; }
+/* Send a friend pop-up (Corey, Dec 7): the 1-2-3 lands once each time it opens, in the I agree rhythm. Each step
+   fades up 6px, its circle fills in the Book this cut red and the line before it draws in: 420ms each, starting
+   0 / 380 / 760ms (1,180ms in all). No loop, no bounce; reduced motion shows the end state at once. */
+#friend-sheet .steps3 li:nth-child(1) { --f: 0ms; } #friend-sheet .steps3 li:nth-child(2) { --f: 380ms; }
+#friend-sheet .steps3 li:nth-child(3) { --f: 760ms; }
+#friend-sheet .steps3-n { background: var(--wine); color: var(--ink); }
+#friend-sheet[open] .steps3 li { animation: v2-step-land .42s ease-out var(--f) both; }
+#friend-sheet[open] .steps3-n { animation: v2-step-fill .42s ease-out var(--f) both; }
+#friend-sheet[open] .steps3 li + li::before { transform-origin: left center; animation: v2-step-draw .42s ease-out var(--f) both; }
+@keyframes v2-step-land { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes v2-step-fill { from { background: transparent; color: var(--cream); } to { background: var(--wine); color: var(--ink); } }
+@keyframes v2-step-draw { from { transform: scaleX(0); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  #friend-sheet[open] .steps3 li, #friend-sheet[open] .steps3-n, #friend-sheet[open] .steps3 li + li::before { animation: none; }
+}
 
 /* ---------- bottom sheets ---------- */
 .v2 .sheet {
@@ -331,8 +366,8 @@ body.v2 {
 .v2 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 
 /* ---------- BEFORE YOU BOOK (one-tap version), step 1 of booking ----------
-   The numbered strip: 4 lines land one at a time and each circle turns into a soft check.
-   "Sounds good" confirms all 4: the checks and the rail fill cream, the button goes quiet. */
+   The numbered strip shows still. "I agree" fills the 4 checks and the rail one after another in the Book this
+   cut red, the button goes quiet, then Next turns solid (Corey, Dec 7). */
 html:not(.paid) [data-paid="on"], html.paid [data-paid="off"] { display: none !important; }
 .v2-bar { gap: 12px; }
 .v2-topline { margin: 0; font-size: 11px; font-weight: 600; letter-spacing: .02em; color: var(--muted); }
@@ -341,7 +376,7 @@ html:not(.paid) [data-paid="on"], html.paid [data-paid="off"] { display: none !i
 .v2-strip { list-style: none; margin: 0; padding: 4px 14px; border: 1px solid var(--rule); border-radius: var(--r); }
 .v2-strip li { position: relative; display: flex; align-items: flex-start; gap: 12px; min-height: var(--tap); padding: 12px 0; }
 .v2-strip li + li::before, .v2-strip li:not(:last-child)::after {
-  content: ""; position: absolute; left: 11px; width: 2px; background: var(--rule); transition: background .3s;
+  content: ""; position: absolute; left: 11px; width: 2px; background: var(--rule); transition: background .42s ease-out;
 }
 .v2-strip li + li::before { top: 0; height: 12px; }
 .v2-strip li:not(:last-child)::after { top: 36px; bottom: 0; }
@@ -350,36 +385,35 @@ html:not(.paid) [data-paid="on"], html.paid [data-paid="off"] { display: none !i
   border: 1.5px solid var(--quiet); font: 600 11px/1 "DM Sans", system-ui, sans-serif; font-style: normal; color: var(--muted);
   background: var(--bg); position: relative; z-index: 1;
 }
-/* The soft check sits over the number. */
+/* I agree (Corey, Dec 7): nothing shows over the numbers until the tap. Then each check fills in the Book this cut
+   red (--wine, #6E1E28), 420ms each, 380ms apart (1,560ms in all; book.js turns Next solid 60ms after, at 1,620ms). */
 .v2-strip i::after {
   content: "✓"; position: absolute; inset: -1.5px; display: grid; place-items: center; border-radius: 50%;
-  border: 1.5px solid color-mix(in srgb, var(--cream) 55%, transparent); background: var(--bg);
-  font-size: 13px; font-weight: 700; color: var(--cream); transition: background .3s, color .3s, border-color .3s;
+  border: 1.5px solid var(--wine); background: var(--wine); font-size: 13px; font-weight: 700; color: var(--ink);
+  opacity: 0; transform: scale(.55); transition: opacity .42s ease-out, transform .42s cubic-bezier(.2, .7, .3, 1);
 }
+.v2-strip li:nth-child(1) { --f: 0ms; } .v2-strip li:nth-child(2) { --f: 380ms; }
+.v2-strip li:nth-child(3) { --f: 760ms; } .v2-strip li:nth-child(4) { --f: 1140ms; }
 .v2-strip span { padding-top: 2px; font-size: 15px; line-height: 1.35; color: var(--ink); }
 .v2-strip b { font-weight: 600; }
-.v2-ok .v2-strip i::after { background: var(--cream); border-color: var(--cream); color: var(--bg); }
-.v2-ok .v2-strip li + li::before, .v2-ok .v2-strip li:not(:last-child)::after { background: var(--cream); }
+.v2-ok .v2-strip i::after { opacity: 1; transform: none; transition-delay: var(--f); }
+.v2-ok .v2-strip li + li::before { background: var(--wine); transition-delay: var(--f); }
+.v2-ok .v2-strip li:not(:last-child)::after { background: var(--wine); transition-delay: calc(var(--f) + 200ms); }
 .v2-gotit {
   display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: var(--tap); margin: 10px 0 0;
   padding: 0 16px; border: 1px solid var(--ink); border-radius: var(--r); background: transparent; color: var(--ink);
   font: 600 15px/1 "DM Sans", system-ui, sans-serif; cursor: pointer; -webkit-tap-highlight-color: transparent;
-  transition: color .3s, border-color .3s;
 }
 .v2-gotit[aria-pressed="true"] { border-color: var(--rule); color: var(--cream); }
 .v2-gotit[aria-pressed="true"]::before { content: "✓"; font-weight: 700; }
 .v2-gotit:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-/* The landing: calm, ease-out, no bounce. Each line ~0.5s after the one before. */
-.v2-strip li:nth-child(1) { --d: .2s; } .v2-strip li:nth-child(2) { --d: .7s; }
-.v2-strip li:nth-child(3) { --d: 1.2s; } .v2-strip li:nth-child(4) { --d: 1.7s; }
-@keyframes v2-land { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@keyframes v2-tick { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
-.v2-anim .v2-strip li { animation: v2-land .45s cubic-bezier(.2, .7, .3, 1) var(--d) both; }
-.v2-anim .v2-strip li i::after { animation: v2-tick .3s ease-out calc(var(--d) + .3s) both; }
-.v2-anim .v2-gotit, .v2-anim .v2-check-note { animation: v2-land .45s cubic-bezier(.2, .7, .3, 1) 2.3s both; }
+/* Next after the last check: solid like Book this cut, an arrow, one soft glow (not looping). */
+.v2-btn-next.v2-ready { background: var(--wine); border-color: var(--wine); color: var(--ink); animation: v2-ready 1s ease-out 1; }
+.v2-btn-next.v2-ready::after { content: "→"; font-size: 16px; letter-spacing: 0; }
+@keyframes v2-ready { from { box-shadow: 0 0 0 0 rgba(240, 214, 216, .55); } to { box-shadow: 0 0 0 14px rgba(240, 214, 216, 0); } }
 @media (prefers-reduced-motion: reduce) {
-  .v2-anim .v2-strip li, .v2-anim .v2-strip li i::after, .v2-anim .v2-gotit, .v2-anim .v2-check-note { animation: none; }
-  .v2-strip li::before, .v2-strip li::after, .v2-strip i::after, .v2-gotit { transition: none; }
+  .v2-strip li::before, .v2-strip li::after, .v2-strip i::after { transition: none !important; }
+  .v2-btn-next.v2-ready { animation: none; }
 }
 .v2 .field .v2-sub { display: block; margin-top: 6px; font-size: 12px; color: var(--muted); }
 .v2-req { margin-left: 6px; font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--cream); }
@@ -408,7 +442,6 @@ html:not(.paid) [data-paid="on"], html.paid [data-paid="off"] { display: none !i
 .v2-addr-skipped .v2-link { color: var(--cream); text-decoration: underline; text-underline-offset: 3px; font-size: 13px; }
 .v2-beard-text { font-style: normal; }
 .v2-beard b { font-weight: 500; }
-.v2-limited a { color: var(--ink); }
 .v2-back-times { margin-top: 12px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 .v2-nowrap { white-space: nowrap; }
