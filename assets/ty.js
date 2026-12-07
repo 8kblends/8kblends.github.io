@@ -6,7 +6,7 @@
 // It also says who the client is, offers other times
 // with a decline, moves a booking, has quick cut-day messages, offers the next cut
 // after Done, and once a message is out, opens the next Overdue task.
-// #kit shows the house-call checklist; /ty/ on its own is the dashboard (dash.js).
+// #kit shows the house-call checklist; #hours the Open times screen (dash.js); /ty/ on its own is the dashboard (dash.js).
 (function () {
   "use strict";
 
@@ -561,6 +561,8 @@
 
   if (location.hash === "#kit") {
     show("kit");
+  } else if (location.hash === "#hours" && !q.get("b")) {
+    window.TyDash.hours();   // Open times: Ty's usual week
   } else if (q.get("b") && q.get("k")) {
     load(q.get("do"), q.get("t"));
   } else if (q.get("do") === "remind" || q.get("do") === "rebook") {
@@ -568,4 +570,8 @@
   } else {
     window.TyDash.open();   // /ty/ on its own: the dashboard
   }
+  // An alert tapped while the app is already on /ty/ only changes the #: still open Open times.
+  window.addEventListener("hashchange", function () {
+    if (location.hash === "#hours" && !q.get("b")) window.TyDash.hours();
+  });
 })();

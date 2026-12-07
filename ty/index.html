@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/oswald-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/mr-dafoe-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=4534493ca9">
+<link rel="stylesheet" href="/assets/site.css?v=f9fd42bbf9">
 
 
 <title>8kblends · Ty</title>
@@ -43,13 +43,20 @@
         <img class="dash-logo" src="/assets/logo.webp" width="994" height="599" alt="8kblends">
         <button class="dash-icon" type="button" data-tab="alerts" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><i class="dash-dot" data-dash-dot hidden></i></button>
       </header>
-      <div class="dash-card" data-alerts-card hidden>
-        <p class="dash-card-text" data-alerts-text>Turn on alerts so this phone buzzes for new requests and reminders.</p>
-        <div class="dash-roles" data-alerts-roles>
-          <label class="check"><input type="checkbox" value="ty" checked>Booking alerts (Ty)</label>
-          <label class="check"><input type="checkbox" value="corey">Manager alerts (Corey)</label>
+      <!-- B-simple (Corey, Dec 7): one-line alerts banner, counts as filter tabs, a small Money block (figures hidden until
+           Show figures), Answer / Send task lists with one button each, a ··· menu, and a bottom bar with More. -->
+      <div class="dash-banner" data-alerts-card hidden>
+        <p class="dash-banner-line"><span data-alerts-line>Alerts are off for this page</span>
+          <button class="dash-banner-on" type="button" data-alerts-open aria-expanded="false">Turn on</button>
+          <button class="dash-banner-x" type="button" data-alerts-close aria-label="Hide alerts for now">×</button></p>
+        <div class="dash-banner-more" data-alerts-more hidden>
+          <p class="dash-card-text" data-alerts-text>Turn on alerts so this phone buzzes for new requests and reminders.</p>
+          <div class="dash-roles" data-alerts-roles>
+            <label class="check"><input type="checkbox" value="ty" checked>Booking alerts (Ty)</label>
+            <label class="check"><input type="checkbox" value="corey">Manager alerts (Corey)</label>
+          </div>
+          <button class="btn btn-primary" type="button" data-alerts-on>Turn on alerts</button>
         </div>
-        <button class="btn btn-primary" type="button" data-alerts-on>Turn on alerts</button>
       </div>
       <div class="dash-card dash-paused" data-paused-card hidden>
         <p class="dash-card-text"><b>Bookings are paused.</b> Nobody can book until you turn them back on.</p>
@@ -61,7 +68,7 @@
       </div>
       <div class="dash-card" data-open-card hidden>
         <p class="dash-card-text" data-open-text></p>
-        <a class="btn btn-primary" href="https://calendar.google.com/calendar/render?action=TEMPLATE&amp;text=Open" data-count="add-open">Add open times</a>
+        <a class="btn btn-primary" href="/ty/#hours" data-open-hours data-count="add-open">Add open times</a>
       </div>
       <div class="dash-counts" role="tablist">
         <button class="dash-count" type="button" role="tab" data-tab="needs"><b data-n="needs">–</b><span>Overdue</span></button>
@@ -69,14 +76,76 @@
         <button class="dash-count" type="button" role="tab" data-tab="week"><b data-n="week">–</b><span>This week</span></button>
         <button class="dash-count" type="button" role="tab" data-tab="next"><b data-n="next">–</b><span>Next week</span></button>
       </div>
-      <h2 class="dash-heading" data-dash-heading>Overdue</h2>
+      <!-- Money: Paid mode only. Figures stay "••••" until Show figures, and hide again when Ty leaves or reloads
+           (kept in memory only, never saved). KBL-8's earnings view plugs into money() in dash.js. -->
+      <section class="dash-money" data-money hidden aria-label="Money">
+        <span class="dash-money-txt"><span class="dash-money-k">Money · this week</span>
+          <span class="dash-money-line" data-money-line>••••</span><span class="dash-money-sub" data-money-sub></span></span>
+        <button class="dash-money-show" type="button" data-money-show aria-pressed="false">Show figures</button>
+      </section>
+      <h2 class="dash-heading visually-hidden" data-dash-heading>Overdue</h2>
       <div class="dash-list" data-dash-list><p class="dash-empty">Loading…</p></div>
-      <nav class="dash-links" aria-label="Tools">
-        <a href="/qr/">QR screen</a>
-        <a href="/ty/#kit">House-call kit</a>
-        <a href="https://calendar.google.com/calendar/r/week">Open times</a>
+      <p class="dash-foot"><span data-dash-updated></span></p>
+      <nav class="dash-links dash-bar" aria-label="Tools">
+        <a href="/qr/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2v2h-2zM18 14h2v2h-2z"/></svg>QR screen</a>
+        <a href="/ty/#kit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v12H4zM9 8V5h6v3M12 11v6M9 14h6"/></svg>House-call kit</a>
+        <a href="/ty/#hours" data-open-hours><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Open times</a>
+        <button type="button" data-open-sheet="dash-more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg>More</button>
       </nav>
-      <p class="dash-foot"><span data-dash-updated></span><span class="dash-switches"><button class="dash-taking" type="button" data-taking="0" hidden>Book full</button><button class="dash-pause" type="button" data-pause="1" hidden>Pause bookings</button></span></p>
+      <dialog class="sheet dash-sheet" id="dash-more" aria-labelledby="dash-more-h">
+        <h2 class="sheet-title" id="dash-more-h">More</h2>
+        <div class="dash-sheet-rows">
+          <button class="dash-sheet-row dash-taking" type="button" data-taking="0" hidden><b>Book full</b><small>No new clients for now. Regulars can still book.</small></button>
+          <button class="dash-sheet-row dash-pause" type="button" data-pause="1" hidden><b>Pause bookings</b><small>Nobody can book until you turn them back on.</small></button>
+          <p class="dash-sheet-none" data-more-none hidden>Nothing else here yet.</p>
+        </div>
+        <form method="dialog"><button class="dash-sheet-close" type="submit">Close</button></form>
+      </dialog>
+      <dialog class="sheet dash-sheet" id="dash-row-menu" aria-labelledby="dash-row-h">
+        <h2 class="dash-sheet-h" id="dash-row-h" data-row-title></h2>
+        <p class="dash-sheet-sub" data-row-sub></p>
+        <div class="dash-sheet-rows">
+          <a class="dash-sheet-row" data-row-move href="/ty/"><b>Change time</b><small data-row-move-sub></small></a>
+          <a class="dash-sheet-row dash-sheet-no" data-row-cant href="/ty/"><b><span aria-hidden="true">✕ </span>Can't do it</b><small data-row-cant-sub></small></a>
+        </div>
+        <form method="dialog"><button class="dash-sheet-close" type="submit">Close</button></form>
+      </dialog>
+    </section>
+
+    <!-- Open times (Corey, Dec 7): Ty's usual week from the dashboard. Saves to the Sheet's Hours tab (script v5). -->
+    <section class="ty-view hours" data-view="hours" hidden>
+      <header class="hours-top">
+        <img class="dash-logo" src="/assets/logo.webp" width="994" height="599" alt="8kblends">
+        <a class="hours-back" href="/ty/" data-hours-back>‹ Dashboard</a>
+      </header>
+      <h2 class="hours-title">Open times</h2>
+      <p class="hours-lead">Your usual week. Flip a day on, then tap a time to change it.</p>
+      <p class="hours-msg" data-hours-msg>Loading…</p>
+      <a class="btn btn-soft hours-cal" data-hours-cal href="https://calendar.google.com/calendar/r/week" hidden>Open Google Calendar</a>
+      <div class="hours-body" data-hours-body hidden>
+        <div class="hours-week" data-hours-week></div>
+        <button class="btn btn-primary hours-save" type="button" data-hours-save>Save my usual week</button>
+        <section class="hours-one" aria-labelledby="hours-one-h">
+          <h3 class="hours-one-h" id="hours-one-h">Just one day</h3>
+          <p class="hours-one-text">Close one day, or open one day with its own hours. Your usual week stays the same.</p>
+          <label class="field"><span>Day</span><input type="date" data-one-date></label>
+          <div class="hours-seg" role="radiogroup" aria-label="That day">
+            <button type="button" role="radio" aria-checked="true" data-one-mode="closed">Closed</button>
+            <button type="button" role="radio" aria-checked="false" data-one-mode="open">Open</button>
+          </div>
+          <div class="hours-one-times" data-one-times hidden>
+            <div class="hours-times"><button class="hours-chip" type="button" data-one-time="start"></button><span>to</span><button class="hours-chip" type="button" data-one-time="end"></button></div>
+            <p class="hours-fit" data-one-fit></p>
+          </div>
+          <button class="btn btn-primary hours-one-save" type="button" data-one-save>Save this day</button>
+          <ul class="hours-one-list" data-one-list></ul>
+        </section>
+      </div>
+      <dialog class="sheet hours-pick" id="hours-pick" aria-labelledby="hours-pick-h">
+        <header class="hours-pick-top"><h2 class="hours-pick-h" id="hours-pick-h" data-hp-title>Start time</h2><span data-hp-day></span></header>
+        <div class="hours-pick-chips" data-hp-chips></div>
+        <button class="btn btn-primary" type="button" data-hp-done>Done</button>
+      </dialog>
     </section>
 
     <section class="ty-view" data-view="link" hidden>
@@ -204,9 +273,9 @@
   </main>
 </div>
 <script type="application/json" id="site-config">{"site": "https://8kblends.github.io", "company": "Ty The Barber", "nickname": "Ty", "dm": "https://ig.me/m/8kblends", "endpoint": "https://script.google.com/macros/s/AKfycbwviMHjZOcUVLB2PJBwBjjKKElLPbeXS-Q68Xgtw4oMO0ocJk8Ds4v7jdi9OsdoQ2rn/exec", "share_text": "Fresh cuts at your place from Ty at 8kblends 💈 Book with my link:", "banner": "{name} sent you! Welcome.", "share_text_offer": "Fresh cuts at your place from Ty at 8kblends 💈 Book with my link and we both get {amount} off:", "banner_offer": "{name} sent you! {amount} off your first cut."}</script>
-<script src="/assets/card.js?v=4534493ca9" defer></script>
-<script src="/assets/booking-rules.js?v=4534493ca9" defer></script>
-<script src="/assets/dash.js?v=4534493ca9" defer></script>
-<script src="/assets/ty.js?v=4534493ca9" defer></script>
+<script src="/assets/card.js?v=f9fd42bbf9" defer></script>
+<script src="/assets/booking-rules.js?v=f9fd42bbf9" defer></script>
+<script src="/assets/dash.js?v=f9fd42bbf9" defer></script>
+<script src="/assets/ty.js?v=f9fd42bbf9" defer></script>
 </body>
 </html>
