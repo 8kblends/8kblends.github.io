@@ -23,24 +23,27 @@
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/oswald-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/mr-dafoe-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=c12d3201e4">
+<link rel="stylesheet" href="/assets/site.css?v=72694d9d23">
 
 
+<!-- Charcoal + red like the booking page (Ty's test, Dec 6): v2.css on top of site.css; the form itself is unchanged. -->
+<link rel="preload" href="/assets/fonts/dm-sans-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/bodoni-moda-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/v2.css?v=72694d9d23">
 <title>Leave a review · 8kblends</title>
 <link rel="canonical" href="https://8kblends.github.io/review/">
 <link rel="manifest" href="/manifest.webmanifest">
 </head>
-<body class="theme-lightning review-page">
-<a class="back-chip" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Card</a>
-
-<div class="wrap">
-  <header class="masthead">
-    <img class="logo logo-sm" src="/assets/logo.webp" width="994" height="599" alt="8kblends, Crafted with Detail">
-    <h1 class="byline">Tyler Campbell <span aria-hidden="true">·</span> House calls · Bay Area</h1>
+<body class="v2 v2-review review-page">
+<div class="v2-page">
+  <header class="v2-bar">
+    <a class="v2-back" href="/"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Card</a>
+    <img class="v2-logo-sm" src="/assets/logo-white.webp" width="990" height="593" alt="8kblends, Crafted with Detail">
   </header>
 
-  <main class="panel">
-    <h2 class="hook">How was your cut?</h2>
+  <main class="v2-main">
+    <p class="v2-byline">Tyler Campbell <span aria-hidden="true">·</span> House calls · Bay Area</p>
+    <h1 class="v2-hook">How was your cut?</h1>
 <form class="sheet-form review-form" data-review-form>
   <fieldset class="stars">
     <legend class="visually-hidden">Stars</legend>
@@ -62,7 +65,7 @@
   <button class="btn btn-primary" type="submit">Send review</button>
 </form>
 
-    <p class="signoff">Appreciate you!</p>
+    <p class="v2-signoff">Appreciate you! - Ty</p>
   </main>
 
 
@@ -109,8 +112,8 @@
 </dialog>
 
 <script type="application/json" id="site-config">{"site": "https://8kblends.github.io", "company": "Ty The Barber", "nickname": "Ty", "dm": "https://ig.me/m/8kblends", "endpoint": "https://script.google.com/macros/s/AKfycbwviMHjZOcUVLB2PJBwBjjKKElLPbeXS-Q68Xgtw4oMO0ocJk8Ds4v7jdi9OsdoQ2rn/exec", "share_text": "Fresh cuts at your place from Ty at 8kblends 💈 Book with my link:", "banner": "{name} sent you! Welcome.", "share_text_offer": "Fresh cuts at your place from Ty at 8kblends 💈 Book with my link and we both get {amount} off:", "banner_offer": "{name} sent you! {amount} off your first cut."}</script>
-<script src="/assets/card.js?v=c12d3201e4" defer></script>
-<script src="/assets/friend.js?v=c12d3201e4" defer></script>
-<script src="/assets/review.js?v=c12d3201e4" defer></script>
+<script src="/assets/card.js?v=72694d9d23" defer></script>
+<script src="/assets/friend.js?v=72694d9d23" defer></script>
+<script src="/assets/review.js?v=72694d9d23" defer></script>
 </body>
 </html>

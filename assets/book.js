@@ -1,6 +1,6 @@
 // Booking in 4 steps, city first (Corey, Dec 2): 1 City, 2 Day and time (a Tue–Fri day and one of the two fixed
 // starts, 4:30 or 6:30 PM, when Ty's calendar has it open; a taken one shows but can't be tapped), 3 Before you
-// book (one tap, "Sounds good"), 4 Your info (Who sent you?, name, contact, + Beard). Book this cut holds the time
+// book (one tap, "Sounds good"), 4 Your info (name, contact, address, + Beard, then an optional Who sent you?). Book this cut holds the time
 // and alerts Ty (type=booking); the friend then waits for Ty to confirm. A haircut is the default; the toggle adds
 // the beard. The street address is optional on step 4 ("Add it later" skips it in one tap; Ty's confirmation then
 // asks for it), with an unticked "Save my info for next time". "Request a time" (a small link under
@@ -98,20 +98,18 @@
   }
   function beard() { return !!beardBox.checked; }
   function services() { return beard() ? ["haircut", "beard"] : ["haircut"]; }
-  // The first thing still missing on the step, in page order. Step 3: Sounds good. Step 4: Who sent you?, name,
-  // @handle (or phone).
+  // The first thing still missing on the step, in page order. Step 3: Sounds good. Step 4: name, @handle (or phone).
+  // Who sent you? is optional (Ty's test, Dec 6): it never locks Book this cut.
   function firstGap() {
     var y = you();
     if (state.step === 2) return gotIt() ? null : gotit;
     if (state.step !== 3) return null;
-    if (!card.cleanName(form.elements.ref.value)) return form.elements.ref;
     if (!y.first) return form.elements.first;
     if (!(state.phone ? y.phone : y.handle)) return state.phone ? form.elements.phone : form.elements.handle;
     return null;
   }
   function gapHint(gap) {
     if (gap === gotit) return "Tap Sounds good to keep going.";
-    if (gap === form.elements.ref) return "Tell me who sent you.";
     return state.phone ? "Add your name and phone." : "Add your name and @handle.";
   }
   // Tapping a locked button: scroll to the first gap, outline it, one line under the button. No modal, no shake.
@@ -180,9 +178,14 @@
     if (!d.slots.length) return "";
     return d.slots.length + (d.slots.length === 1 ? " spot left" : " spots left");
   }
+  // A time the script just turned down stays Taken here, even while the script's own list (cached up to a minute)
+  // still shows it open. Without this the same time came back as open and the next tap bounced to step 2 again.
+  var refused = {};
   function workDays(days) {
     return (days || []).filter(function (d) { return WORK.indexOf(weekday(d.key)) >= 0; }).map(function (d) {
-      return { key: d.key, dow: d.dow, date: d.date, label: d.label, status: d.status, slots: fixed(d.slots), taken: fixed(d.taken) };
+      var open = fixed(d.slots).filter(function (z) { return !refused[z.t]; });
+      var gone = fixed(d.slots).filter(function (z) { return refused[z.t]; });
+      return { key: d.key, dow: d.dow, date: d.date, label: d.label, status: d.status, slots: open, taken: fixed(d.taken).concat(gone) };
     });
   }
   // Group into weeks: [{Tue..Fri}], keyed by that week's Tuesday.
@@ -408,6 +411,7 @@
       finish();
       if (r && r.ok) return booked(f);
       if (r && r.reason === "taken") {
+        refused[state.time] = true;
         state.time = null;
         go(1);
         loadTimes().then(function () { errorEl.textContent = "That time just got taken. Pick another one."; });

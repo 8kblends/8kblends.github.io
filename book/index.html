@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/dm-sans-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/bodoni-moda-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/v2.css?v=c12d3201e4">
+<link rel="stylesheet" href="/assets/v2.css?v=72694d9d23">
 
 
 <title>Book a cut · 8kblends</title>
@@ -133,7 +133,6 @@
 
     <fieldset class="v2-group v2-you" data-step="you">
       <legend class="visually-hidden">Your info</legend>
-      <label class="field" data-ref-field><span>Who sent you? <em class="v2-req">Required</em></span><input name="ref" maxlength="30" autocomplete="off" placeholder="Friend or @handle" required aria-required="true" aria-describedby="ref-sub"><small class="v2-sub" id="ref-sub">Helps me say thanks.</small></label>
       <label class="field"><span>First name</span><input name="first" autocomplete="given-name" maxlength="30"></label>
       <label class="field" data-handle-field><span>@handle</span><input name="handle" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40" placeholder="@"></label>
       <label class="field" data-phone-field hidden><span>Phone</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20"></label>
@@ -141,13 +140,16 @@
       <!-- Address, optional (Corey, Dec 2 8:38 PM): street only, the city is picked on step 1. One tap skips it; Ty's
            confirmation then carries the address link. Corey's copy, locked. -->
       <div class="v2-addr" data-addr data-copy="locked">
-        <label class="field" data-addr-field><span>Your address <em class="v2-req v2-opt">Optional</em></span><input name="address" autocomplete="street-address" maxlength="120" placeholder="Street address" aria-describedby="addr-sub"><small class="v2-sub" id="addr-sub">Helps me find you. Only I see it. - Ty</small></label>
+        <label class="field" data-addr-field><span>Your address <em class="v2-req v2-opt">Optional, add it later</em></span><input name="address" autocomplete="street-address" maxlength="120" placeholder="Street address"></label>
         <button class="v2-link v2-addr-later" type="button" data-addr-later>Add it later</button>
         <label class="v2-save"><input type="checkbox" name="save" data-save-info><span>Save my info for next time</span></label>
       </div>
       <p class="v2-sub v2-addr-skipped" data-addr-skipped data-copy="locked" hidden>No problem. I'll send you a link. - Ty <button class="v2-link" type="button" data-addr-now>Add it now</button></p>
       <!-- A haircut is the default; the toggle adds the beard (its price shows in Paid mode only). -->
       <label class="chip v2-beard"><input type="checkbox" name="beard" data-beard><span><em class="v2-beard-text">+ Beard<b data-paid="on" data-beard-price hidden></b></em></span></label>
+      <!-- Who sent you? (Ty's test, Dec 6): optional and last. A friend's ?ref= link still fills it in, so the $10 deal
+           works as before; a client Ty texted, or who found him by QR or Instagram, can leave it blank. -->
+      <label class="field v2-ref" data-ref-field><span>Anyone send you my way? <em class="v2-req v2-opt">Skip if not</em></span><input name="ref" maxlength="30" autocomplete="off" placeholder="Friend's name or @handle" aria-describedby="ref-sub"><small class="v2-sub" id="ref-sub">So I can thank them. - Ty</small></label>
     </fieldset>
 
     <p class="v2-error" data-error aria-live="polite"></p>
@@ -161,7 +163,7 @@
       <button class="v2-btn v2-btn-primary" type="submit" data-book data-step="you" disabled>Book this cut</button>
       <button class="v2-btn v2-btn-primary" type="button" data-request-send data-step="you" data-copy="locked" disabled>Request this time</button>
       <a class="v2-btn v2-btn-line v2-fallback" href="https://ig.me/m/8kblends" data-request-dm data-step="you" data-count="book-request-dm" hidden>DM me</a>
-      <p class="v2-hint" data-check-hint role="status" data-copy="locked" hidden>Tap Sounds good and tell me who sent you.</p>
+      <p class="v2-hint" data-check-hint role="status" data-copy="locked" hidden>Tap Sounds good to keep going.</p>
       <p class="v2-notfit" data-step="city loading open empty request check you" data-copy="locked">Not a fit? No stress, <a href="https://ig.me/m/8kblends" data-count="book-notfit-dm">DM me</a> and we'll figure it out. - Ty</p>
       <a class="v2-backlink" href="/" data-back>Back</a>
     </div>
@@ -234,9 +236,9 @@
 </dialog>
 
 <script type="application/json" id="site-config">{"site": "https://8kblends.github.io", "company": "Ty The Barber", "nickname": "Ty", "dm": "https://ig.me/m/8kblends", "endpoint": "https://script.google.com/macros/s/AKfycbwviMHjZOcUVLB2PJBwBjjKKElLPbeXS-Q68Xgtw4oMO0ocJk8Ds4v7jdi9OsdoQ2rn/exec", "share_text": "Fresh cuts at your place from Ty at 8kblends 💈 Book with my link:", "banner": "{name} sent you! Welcome.", "share_text_offer": "Fresh cuts at your place from Ty at 8kblends 💈 Book with my link and we both get {amount} off:", "banner_offer": "{name} sent you! {amount} off your first cut."}</script>
-<script src="/assets/card.js?v=c12d3201e4" defer></script>
-<script src="/assets/friend.js?v=c12d3201e4" defer></script>
-<script src="/assets/booking-rules.js?v=c12d3201e4" defer></script>
-<script src="/assets/book.js?v=c12d3201e4" defer></script>
+<script src="/assets/card.js?v=72694d9d23" defer></script>
+<script src="/assets/friend.js?v=72694d9d23" defer></script>
+<script src="/assets/booking-rules.js?v=72694d9d23" defer></script>
+<script src="/assets/book.js?v=72694d9d23" defer></script>
 </body>
 </html>

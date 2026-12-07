@@ -412,3 +412,55 @@ html:not(.paid) [data-paid="on"], html.paid [data-paid="off"] { display: none !i
 .v2-back-times { margin-top: 12px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 .v2-nowrap { white-space: nowrap; }
+
+/* Who sent you? sits last on Your info, optional (Ty's test, Dec 6): room above it after + Beard. */
+.v2 .v2-ref { margin-top: 24px; }
+
+/* ---------- review page (/review/), charcoal + red (Ty's test, Dec 6) ----------
+   The form markup is shared with the older review pop-up, so it's restyled here by class, not changed. */
+.v2-review .v2-main { padding: 18px 0 28px; }
+.v2-review .v2-byline { margin: 0 0 8px; }
+.v2-review .v2-hook { font-size: 30px; }
+.v2-review .review-form { display: grid; gap: 14px; margin-top: 18px; }
+.v2-review .stars { display: flex; flex-direction: row-reverse; justify-content: flex-end; gap: 6px; margin: 0; padding: 0; border: 0; }
+.v2-review .stars label { position: relative; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.v2-review .stars input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.v2-review .stars span {
+  display: grid; place-items: center; width: 54px; height: 54px; border: 1px solid var(--rule); border-radius: var(--r);
+  font-size: 30px; line-height: 1; color: var(--quiet); text-shadow: none; transition: color .1s, background .1s;
+}
+.v2-review .stars input:checked + span, .v2-review .stars label:has(input:checked) ~ label span {
+  color: #fff; background: var(--red); border-color: var(--red); text-shadow: none;
+}
+.v2-review .stars input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
+.v2-review .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.v2-review .field-row .field { margin: 0; }
+.v2-review .field { display: block; margin: 0; color: var(--ink); }
+.v2-review .field-indent { margin-left: 32px; }
+.v2-review .check { display: flex; align-items: center; gap: 12px; min-height: var(--tap); font-size: 14px; color: var(--ink); cursor: pointer; }
+.v2-review .check input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--red); }
+.v2-review .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.v2-review .review-form .btn-primary {
+  display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; margin-top: 6px; padding: 0 18px;
+  border: 1px solid var(--red); border-radius: var(--r); background: var(--red); color: #fff; box-shadow: none;
+  font: 600 14px/1 "DM Sans", system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer;
+}
+.v2-signoff { margin: 18px 0 0; font-size: 14px; color: var(--cream); }
+/* The thank-you and Send a friend pop-ups on this page: same charcoal sheet, red main button. */
+.v2-review .sheet .btn {
+  display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 52px; margin: 0 0 10px; padding: 0 18px;
+  border: 1px solid var(--rule); border-radius: var(--r); background: transparent; color: var(--ink); box-shadow: none;
+  font: 600 14px/1.2 "DM Sans", system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; text-decoration: none; cursor: pointer;
+}
+.v2-review .sheet .btn svg { width: 20px; height: 20px; flex: none; }
+.v2-review .sheet .btn-primary { background: var(--red); border-color: var(--red); color: #fff; }
+.v2-review .sheet .btn .sub { display: block; font: 500 11px/1.3 "DM Sans", system-ui, sans-serif; letter-spacing: .04em; text-transform: none; color: var(--muted); }
+.v2-review .sheet-kicker { margin: 0 0 4px; font-size: 9px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--cream); }
+.v2-review .sheet-perk { padding: 10px 12px; border: 1px solid var(--rule); border-radius: var(--r); color: var(--ink); background: none; }
+.v2-review .sheet-perk span { color: var(--red); }
+.v2-review .sheet-later { display: block; width: 100%; min-height: var(--tap); background: none; border: 0; color: var(--muted);
+  font: 600 13px "DM Sans", system-ui, sans-serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.v2-review .sheet-close { border-radius: var(--r); box-shadow: none; outline: none; }
+.v2-review .fine, .v2-review .fine a { color: var(--quiet); }
+.v2-review .sheet .btn .stack { display: grid; gap: 4px; text-align: left; }
+.v2-review .sheet .field > span { font-size: 9px; }
